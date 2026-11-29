@@ -7,7 +7,11 @@ export const appUpdates = [
         <ul>
           <li>Fixed event data requests that could prevent team lists from loading on older iPads.</li>
           <li>Improved compatibility with iPadOS 14 and corrected cache-clearing guidance for newer Safari versions.</li>
-          <li>Improved startup compatibility on older Safari versions down to iPad OS 12. iPadOS 12 support remains experimental.</li>
+          <li>Improved startup compatibility on older Safari versions, with support for iOS 12 and later on iPads.</li>
+        </ul>
+        <li>FRC:</li>
+        <ul>
+          <li>Added logo for 2027 BIOCORE℠ presented by Haas season.</li>
         </ul>
       </ul>
     ),

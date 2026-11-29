@@ -41,13 +41,14 @@ npm run start
 
 This will start the local development server on port 3000.
 
-#### Experimental iOS 12 device testing
+#### iPad device testing
 
-iOS 12 support is experimental; the supported minimum remains iPadOS 14.
-Build the production assets for iOS 12 and serve them on a trusted local network:
+The minimum supported iOS version on iPads is iOS 12. New Relic monitoring is
+unavailable on iOS versions before 14.1.
+To test on a device, build and serve the assets on a trusted local network:
 
 ```bash
-GATOOL_EXPERIMENTAL_IOS12=true VITE_LOCAL_API_PROXY=true npx vite build
+VITE_LOCAL_API_PROXY=true npx vite build
 VITE_LOCAL_API_PROXY=true npx vite preview --host 0.0.0.0 --port 4173 --strictPort
 ```
 
@@ -64,10 +65,8 @@ used for event data. Both commands need the proxy flag; stop and restart an
 existing preview server after enabling it. Do not deploy a build made with
 `VITE_LOCAL_API_PROXY=true`; this proxy exists only in Vite preview.
 
-Cloudflare Pages builds of the `beta` branch automatically target iOS 12 for
-HTTPS device testing. No deployment variable is needed. The beta site uses the
-normal API URLs and requires the API to allow its origin. Other builds target
-iPadOS 14 unless `GATOOL_EXPERIMENTAL_IOS12=true` is explicitly set; leave
+All builds target iOS 12 without a deployment variable. The beta site uses the
+normal API URLs and requires the API to allow its origin. Leave
 `VITE_LOCAL_API_PROXY` unset for all deployed builds.
 
 In order to test the PWA features of the app locally, run:

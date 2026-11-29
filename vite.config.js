@@ -69,11 +69,8 @@ export default defineConfig({
   build: {
     outDir: "build",
     emptyOutDir: true,
-    // Test iOS 12 on Cloudflare's beta branch; production remains on iPadOS 14.
-    target: ["chrome111", "edge111", "firefox114", "safari16.4",
-      process.env.GATOOL_EXPERIMENTAL_IOS12 === "true" ||
-      (process.env.CF_PAGES === "1" && process.env.CF_PAGES_BRANCH === "beta")
-        ? "ios12" : "ios14"],
+    // Keep Vite's other default targets while supporting iOS 12 on iPads.
+    target: ["chrome111", "edge111", "firefox114", "safari16.4", "ios12"],
     // Sourcemaps are opt-in via env so the Cloudflare Pages build emits none
     // (nothing to serve publicly). The New Relic sourcemap workflow sets
     // SOURCEMAP=hidden. 'hidden' emits .map files but omits the
