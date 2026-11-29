@@ -1,8 +1,12 @@
 /**
  * Shared program-mode constants for FTC and FIRST Global.
  */
-export const ftcBaseURL = "https://api.gatool.org/ftc/v2/";
-export const fgBaseURL = "https://api.gatool.org/v3/firstglobal/";
+import { useLocalApiProxy } from "../contextProviders/apiBase";
+
+export const ftcBaseURL = useLocalApiProxy
+  ? "/__gatool_api/ftc/v2/" : "https://api.gatool.org/ftc/v2/";
+export const fgBaseURL = useLocalApiProxy
+  ? "/__gatool_api/v3/firstglobal/" : "https://api.gatool.org/v3/firstglobal/";
 
 /**
  * Returns the correct API base URL for the current program mode.

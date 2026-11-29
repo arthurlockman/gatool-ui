@@ -63,4 +63,20 @@ describe("AuthClient request compatibility", () => {
     await expect(timeoutRequest).resolves.toMatchObject({ status: 408 });
     expect(client.operationsInProgress).toBe(0);
   });
+
+  it("cleans up a rejected shared GET without an unhandled rejection", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
+      new Response(null, { status: 403, statusText: "Forbidden" })
+    ));
+    const client = new AuthClient(null, vi.fn());
+    const first = client.getNoAuth("2026/highscores");
+    const second = client.getNoAuth("2026/highscores");
+
+    await Promise.all([
+      expect(first).rejects.toThrow("403"),
+      expect(second).rejects.toThrow("403"),
+    ]);
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(client._inflight.size).toBe(0);
+  });
 });
