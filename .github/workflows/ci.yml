@@ -183,3 +183,5 @@ jobs:
 
     - name: Run build
       run: npm run build
+      env:
+        GATOOL_EXPERIMENTAL_IOS12: ${{ github.ref_name == 'beta' && 'true' || 'false' }}

@@ -64,11 +64,11 @@ used for event data. Both commands need the proxy flag; stop and restart an
 existing preview server after enabling it. Do not deploy a build made with
 `VITE_LOCAL_API_PROXY=true`; this proxy exists only in Vite preview.
 
-To test iOS 12 on an HTTPS beta deployment, set
-`GATOOL_EXPERIMENTAL_IOS12=true` in the beta build environment only, and leave
-`VITE_LOCAL_API_PROXY` unset. The beta site then uses the normal API URLs and
-requires the API to allow its origin. Keep the experimental flag unset in
-production; the supported minimum remains iPadOS 14.
+Cloudflare Pages builds of the `beta` branch automatically target iOS 12 for
+HTTPS device testing. No deployment variable is needed. The beta site uses the
+normal API URLs and requires the API to allow its origin. Other builds target
+iPadOS 14 unless `GATOOL_EXPERIMENTAL_IOS12=true` is explicitly set; leave
+`VITE_LOCAL_API_PROXY` unset for all deployed builds.
 
 In order to test the PWA features of the app locally, run:
 
