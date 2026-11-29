@@ -44,7 +44,6 @@ jobs:
         run: npm run build
         env:
           SOURCEMAP: hidden
-          GATOOL_EXPERIMENTAL_IOS12: ${{ github.ref_name == 'beta' && 'true' || 'false' }}
 
       - name: Resolve deploy base URL
         id: target

@@ -606,10 +606,10 @@ function SetupPage({
                                     style={{ width: "100%" }}
                                     src={
                                         appearanceDark
-                                            ? "/images/first_age_frc_rebuilt_logo_vertical_rgb_fullcolorreverse.png"
-                                            : "/images/first_age_frc_rebuilt_logo_vertical_rgb_fullcolor.gif"
+                                            ? "/images/first_biocore_logo_frc_lockup_rgb.png"
+                                            : "/images/first_biocore_logo_frc_lockup_rgb.png"
                                     }
-                                    alt="REEFSCAPE℠ presented by Haas Logo"
+                                    alt="BIOCORE℠ presented by Haas Logo"
                                 />
                             )}
                             {ftcMode && ftcMode?.value === "FIRSTGlobal" && (
