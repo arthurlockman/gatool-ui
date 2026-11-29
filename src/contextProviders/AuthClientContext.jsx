@@ -46,9 +46,10 @@ class AuthClient {
     if (existing) return existing.then((r) => this._cloneGetResult(r));
     const p = runner();
     this._inflight.set(key, p);
-    p.finally(() => {
+    const cleanup = () => {
       if (this._inflight.get(key) === p) this._inflight.delete(key);
-    });
+    };
+    p.then(cleanup, cleanup);
     return p.then((r) => this._cloneGetResult(r));
   }
 

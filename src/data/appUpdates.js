@@ -7,6 +7,7 @@ export const appUpdates = [
         <ul>
           <li>Fixed event data requests that could prevent team lists from loading on older iPads.</li>
           <li>Improved compatibility with iPadOS 14 and corrected cache-clearing guidance for newer Safari versions.</li>
+          <li>Improved startup compatibility on older Safari versions down to iPad OS 12. iPadOS 12 support remains experimental.</li>
         </ul>
       </ul>
     ),

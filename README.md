@@ -41,6 +41,35 @@ npm run start
 
 This will start the local development server on port 3000.
 
+#### Experimental iOS 12 device testing
+
+iOS 12 support is experimental; the supported minimum remains iPadOS 14.
+Build the production assets for iOS 12 and serve them on a trusted local network:
+
+```bash
+GATOOL_EXPERIMENTAL_IOS12=true VITE_LOCAL_API_PROXY=true npx vite build
+VITE_LOCAL_API_PROXY=true npx vite preview --host 0.0.0.0 --port 4173 --strictPort
+```
+
+Connect the iPad to the same network and open `http://<Mac-IP-address>:4173/`.
+On macOS, `ipconfig getifaddr en0` usually prints the Wi-Fi address.
+The server is accessible to other devices on that network; stop it with Ctrl+C
+when finished. HTTP on a LAN is not a secure context, so do not sign in or test
+passkeys, and service-worker/PWA behavior will differ from HTTPS.
+
+The opt-in preview proxy routes event-data requests to the production API
+without browser CORS errors. It rejects Authorization and Cookie headers,
+authentication paths, and write methods other than the read-only batch queries
+used for event data. Both commands need the proxy flag; stop and restart an
+existing preview server after enabling it. Do not deploy a build made with
+`VITE_LOCAL_API_PROXY=true`; this proxy exists only in Vite preview.
+
+To test iOS 12 on an HTTPS beta deployment, set
+`GATOOL_EXPERIMENTAL_IOS12=true` in the beta build environment only, and leave
+`VITE_LOCAL_API_PROXY` unset. The beta site then uses the normal API URLs and
+requires the API to allow its origin. Keep the experimental flag unset in
+production; the supported minimum remains iPadOS 14.
+
 In order to test the PWA features of the app locally, run:
 
 ```

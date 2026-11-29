@@ -4,6 +4,7 @@ import jsconfigPaths from "vite-jsconfig-paths";
 import { VitePWA } from "vite-plugin-pwa";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { previewProxy } from "./scripts/preview-proxy.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -60,11 +61,17 @@ export default defineConfig({
     port: 3000,
     open: false,
   },
+  preview: {
+    proxy: process.env.VITE_LOCAL_API_PROXY === "true"
+      ? { "/__gatool_api": previewProxy }
+      : undefined,
+  },
   build: {
     outDir: "build",
     emptyOutDir: true,
-    // Keep Vite's other default targets while supporting iPadOS 14.
-    target: ["chrome111", "edge111", "firefox114", "safari16.4", "ios14"],
+    // iOS 12 is an opt-in device-testing target; iPadOS 14 remains the minimum.
+    target: ["chrome111", "edge111", "firefox114", "safari16.4",
+      process.env.GATOOL_EXPERIMENTAL_IOS12 === "true" ? "ios12" : "ios14"],
     // Sourcemaps are opt-in via env so the Cloudflare Pages build emits none
     // (nothing to serve publicly). The New Relic sourcemap workflow sets
     // SOURCEMAP=hidden. 'hidden' emits .map files but omits the
