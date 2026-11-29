@@ -30,6 +30,7 @@ You will need a login to access the tool's team details editor. See the [Game An
 ## System Requirements
 
 - **Modern Web Browser**: Chrome, Firefox, Safari, or Edge (latest versions)
+- **iPad**: iPadOS 14 or later
 - **Internet Connection**: Required for initial setup and data sync (optional after initial load)
 - **Recommended Screen Size**: 10" tablet or larger for best experience
 - **Authentication**: Google OAuth or gatool account

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import SetupPage from "./SetupPage";
+import SetupPage, { isCacheRefreshSupported } from "./SetupPage";
 
 vi.mock("contexts/EventDataContext", () => ({ useEventData: vi.fn() }));
 vi.mock("contexts/EventActionsContext", () => ({
@@ -104,6 +104,7 @@ vi.mock("react-device-detect", () => ({
   fullBrowserVersion: "120.0.0.0",
   browserVersion: "120",
   isIOS: false,
+  osVersion: "none",
   browserName: "Chrome",
   isDesktop: true,
   isTablet: false,
@@ -118,6 +119,30 @@ import { useEventData } from "contexts/EventDataContext";
 import { useOnlineStatus } from "../contextProviders/OnlineContext";
 import { useSettings } from "../contexts/SettingsContext";
 const baseSettings = useSettings.getMockImplementation()();
+
+describe("cache refresh guidance", () => {
+  it.each([
+    ["14.8", false],
+    ["15.3", false],
+    ["15.4", true],
+    ["16.0", true],
+    ["17.1", true],
+  ])("recognizes Safari %s support as %s", (fullBrowserVersion, supported) => {
+    expect(isCacheRefreshSupported({
+      isSafari: true, isChrome: false, browserVersion: fullBrowserVersion.split(".")[0], fullBrowserVersion,
+    })).toBe(supported);
+  });
+
+  it("preserves Chrome's version threshold", () => {
+    expect(isCacheRefreshSupported({ isSafari: false, isChrome: true, browserVersion: "75" })).toBe(false);
+    expect(isCacheRefreshSupported({ isSafari: false, isChrome: true, browserVersion: "76" })).toBe(true);
+  });
+
+  it("uses the iPadOS version rather than Chrome's version for iOS browsers", () => {
+    expect(isCacheRefreshSupported({ isSafari: false, isChrome: true, isIOS: true, browserVersion: "120", osVersion: "14.8" })).toBe(false);
+    expect(isCacheRefreshSupported({ isSafari: false, isChrome: true, isIOS: true, browserVersion: "120", osVersion: "16.0" })).toBe(true);
+  });
+});
 
 function setupProps(overrides = {}) {
   return {

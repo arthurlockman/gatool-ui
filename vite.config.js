@@ -63,6 +63,8 @@ export default defineConfig({
   build: {
     outDir: "build",
     emptyOutDir: true,
+    // Keep Vite's other default targets while supporting iPadOS 14.
+    target: ["chrome111", "edge111", "firefox114", "safari16.4", "ios14"],
     // Sourcemaps are opt-in via env so the Cloudflare Pages build emits none
     // (nothing to serve publicly). The New Relic sourcemap workflow sets
     // SOURCEMAP=hidden. 'hidden' emits .map files but omits the

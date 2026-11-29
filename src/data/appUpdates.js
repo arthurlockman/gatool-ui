@@ -1,5 +1,17 @@
 export const appUpdates = [
   {
+    date: "November 29, 2026",
+    message: (
+      <ul>
+        <li>All Programs:</li>
+        <ul>
+          <li>Fixed event data requests that could prevent team lists from loading on older iPads.</li>
+          <li>Improved compatibility with iPadOS 14 and corrected cache-clearing guidance for newer Safari versions.</li>
+        </ul>
+      </ul>
+    ),
+  },
+  {
     date: "October 28, 2026",
     message: (
       <ul>
