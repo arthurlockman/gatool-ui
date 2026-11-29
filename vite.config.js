@@ -69,9 +69,11 @@ export default defineConfig({
   build: {
     outDir: "build",
     emptyOutDir: true,
-    // iOS 12 is an opt-in device-testing target; iPadOS 14 remains the minimum.
+    // Test iOS 12 on Cloudflare's beta branch; production remains on iPadOS 14.
     target: ["chrome111", "edge111", "firefox114", "safari16.4",
-      process.env.GATOOL_EXPERIMENTAL_IOS12 === "true" ? "ios12" : "ios14"],
+      process.env.GATOOL_EXPERIMENTAL_IOS12 === "true" ||
+      (process.env.CF_PAGES === "1" && process.env.CF_PAGES_BRANCH === "beta")
+        ? "ios12" : "ios14"],
     // Sourcemaps are opt-in via env so the Cloudflare Pages build emits none
     // (nothing to serve publicly). The New Relic sourcemap workflow sets
     // SOURCEMAP=hidden. 'hidden' emits .map files but omits the
