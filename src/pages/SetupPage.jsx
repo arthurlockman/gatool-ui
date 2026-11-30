@@ -8,7 +8,7 @@ import Switch from "react-switch";
 import { useOnlineStatus } from "../contextProviders/OnlineContext";
 import { useState } from "react";
 import { toast } from "react-toastify";
-import { isSafari, isChrome, fullBrowserVersion, browserVersion, isIOS, browserName, isDesktop, isTablet, isMobile } from "react-device-detect";
+import { isSafari, isChrome, fullBrowserVersion, browserVersion, isIOS, osVersion, browserName, isDesktop, isTablet, isMobile } from "react-device-detect";
 import { playoffOverrideMenu, playoffOverrideMenuFTC, playoffOverrideMenuOffseason } from "data/appConfig";
 import { useSettings } from "contexts/SettingsContext";
 import { useEventData } from "contexts/EventDataContext";
@@ -81,7 +81,13 @@ const ftcModeOptions = [
     { value: "FIRSTGlobal", label: "FIRST Global" },
 ];
 
-
+export function isCacheRefreshSupported({ isSafari, isChrome, isIOS, browserVersion, fullBrowserVersion, osVersion }) {
+    if (isSafari || isIOS) {
+        const [major, minor] = (isSafari ? fullBrowserVersion : osVersion).split(".").map(Number);
+        return major > 15 || (major === 15 && minor >= 4);
+    }
+    return isChrome && Number(browserVersion) >= 76;
+}
 
 function SetupPage({
   eventList,
@@ -164,7 +170,7 @@ function SetupPage({
     const isOnline = useOnlineStatus();
     const firstGlobalMode = ftcMode?.value === "FIRSTGlobal";
     const canEdit = canEditTeamData({ isAuthenticated, user, firstGlobalMode });
-    const PWASupported = (isChrome && Number(browserVersion) >= 76) || (isSafari && Number(browserVersion) >= 15 && Number(fullBrowserVersion.split(".")[1]) >= 4);
+    const PWASupported = isCacheRefreshSupported({ isSafari, isChrome, isIOS, browserVersion, fullBrowserVersion, osVersion });
 
     const [deleteSavedModal, setDeleteSavedModal] = useState(false);
     const [showUpdateHistory, setShowUpdateHistory] = useState(false);
@@ -600,10 +606,10 @@ function SetupPage({
                                     style={{ width: "100%" }}
                                     src={
                                         appearanceDark
-                                            ? "/images/first_age_frc_rebuilt_logo_vertical_rgb_fullcolorreverse.png"
-                                            : "/images/first_age_frc_rebuilt_logo_vertical_rgb_fullcolor.gif"
+                                            ? "/images/first_biocore_logo_frc_lockup_rgb.png"
+                                            : "/images/first_biocore_logo_frc_lockup_rgb.png"
                                     }
-                                    alt="REEFSCAPE℠ presented by Haas Logo"
+                                    alt="BIOCORE℠ presented by Haas Logo"
                                 />
                             )}
                             {ftcMode && ftcMode?.value === "FIRSTGlobal" && (

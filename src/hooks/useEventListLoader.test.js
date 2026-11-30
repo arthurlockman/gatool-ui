@@ -74,6 +74,26 @@ describe("useEventListLoader", () => {
     await localforage.clear();
   });
 
+  it("reports a failed events request without replacing the existing list", async () => {
+    const httpClient = { getNoAuth: vi.fn().mockResolvedValue({
+      status: 408,
+      statusText: "Request Timeout",
+    }) };
+    const { result, setters } = setupHook({ httpClient });
+
+    await selectYear(result, "2026");
+    await act(async () => {
+      await result.current.getEvents();
+    });
+
+    expect(setters.setEvents).not.toHaveBeenCalled();
+    expect(setters.setEventsLoading).toHaveBeenLastCalledWith("");
+    expect(console.error).toHaveBeenCalledWith(
+      "Error loading events:",
+      expect.objectContaining({ message: "Failed to load events: 408 Request Timeout" })
+    );
+  });
+
   it("getEvents merges FIRST and TBA offseason events (happy path)", async () => {
     const firstFixture = loadFixture("2026-events");
     const tbaFixture = loadFixture("2026-offseason-events");

@@ -16,6 +16,8 @@ import { waitFor } from "@testing-library/react";
 import { server } from "../test/server";
 import { createTestHttpClient } from "../test/httpClient";
 import { renderHookWithProviders } from "../test/renderHook";
+import { loadFixture } from "../test/fixtures";
+import { AuthClient } from "../contextProviders/AuthClientContext";
 
 let mockSelection = {
   selectedEvent: null,
@@ -97,6 +99,38 @@ beforeEach(() => {
 });
 
 describe("useTeamData (FRC) — getTeamList", () => {
+  it("loads event teams with the real client when newer abort APIs are unavailable", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("AbortSignal", undefined);
+    const caller = new AbortController();
+    const teams = loadFixture("2026-MAWOR-teams");
+    vi.stubGlobal("fetch", vi.fn(async (url) => {
+      const body = String(url).includes("/teams?eventCode=") ? teams : {};
+      return { status: 200, ok: true, json: async () => body, clone() { return this; } };
+    }));
+    try {
+      setSelection({
+        event: { code: "MAWOR", name: "WPI District Event", type: "Regional", champLevel: "" },
+      });
+      const deps = makeDeps({
+        httpClient: new AuthClient(null, vi.fn()),
+        getEventSignal: () => caller.signal,
+      });
+      const { result } = renderHookWithProviders(() => useTeamData(deps));
+      await result.current.getTeamList();
+      expect(deps.setTeamList.mock.calls[0][0].teams).toHaveLength(39);
+      expect(fetch).toHaveBeenCalledWith(
+        expect.stringContaining("/teams?eventCode=MAWOR"),
+        expect.objectContaining({ signal: expect.objectContaining({ aborted: false }) })
+      );
+    } finally {
+      caller.abort();
+      vi.clearAllTimers();
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("fetches the FRC event team list and stores it via setTeamList", async () => {
     setSelection({
       event: {

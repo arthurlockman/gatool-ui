@@ -41,6 +41,34 @@ npm run start
 
 This will start the local development server on port 3000.
 
+#### iPad device testing
+
+The minimum supported iOS version on iPads is iOS 12. New Relic monitoring is
+unavailable on iOS versions before 14.1.
+To test on a device, build and serve the assets on a trusted local network:
+
+```bash
+VITE_LOCAL_API_PROXY=true npx vite build
+VITE_LOCAL_API_PROXY=true npx vite preview --host 0.0.0.0 --port 4173 --strictPort
+```
+
+Connect the iPad to the same network and open `http://<Mac-IP-address>:4173/`.
+On macOS, `ipconfig getifaddr en0` usually prints the Wi-Fi address.
+The server is accessible to other devices on that network; stop it with Ctrl+C
+when finished. HTTP on a LAN is not a secure context, so do not sign in or test
+passkeys, and service-worker/PWA behavior will differ from HTTPS.
+
+The opt-in preview proxy routes event-data requests to the production API
+without browser CORS errors. It rejects Authorization and Cookie headers,
+authentication paths, and write methods other than the read-only batch queries
+used for event data. Both commands need the proxy flag; stop and restart an
+existing preview server after enabling it. Do not deploy a build made with
+`VITE_LOCAL_API_PROXY=true`; this proxy exists only in Vite preview.
+
+All builds target iOS 12 without a deployment variable. The beta site uses the
+normal API URLs and requires the API to allow its origin. Leave
+`VITE_LOCAL_API_PROXY` unset for all deployed builds.
+
 In order to test the PWA features of the app locally, run:
 
 ```

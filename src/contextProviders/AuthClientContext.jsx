@@ -3,6 +3,7 @@ import { toast } from "react-toastify";
 import { useOnlineStatus } from "./OnlineContext";
 import { useAuth } from "./AuthProvider";
 import { apiBaseUrl } from "./apiBase";
+import { fetchWithTimeout } from "../utils/fetchWithTimeout";
 
 export { apiBaseUrl };
 
@@ -45,9 +46,10 @@ class AuthClient {
     if (existing) return existing.then((r) => this._cloneGetResult(r));
     const p = runner();
     this._inflight.set(key, p);
-    p.finally(() => {
+    const cleanup = () => {
       if (this._inflight.get(key) === p) this._inflight.delete(key);
-    });
+    };
+    p.then(cleanup, cleanup);
     return p.then((r) => this._cloneGetResult(r));
   }
 
@@ -69,13 +71,12 @@ class AuthClient {
     this.operationStart();
     try {
       var token = await this.getToken();
-      const timeoutSignal = AbortSignal.timeout(timeOut);
-      var response = await fetch(`${apiBaseUrl}${path}`, {
+      var response = await fetchWithTimeout(`${apiBaseUrl}${path}`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
-        signal: signal ? AbortSignal.any([timeoutSignal, signal]) : timeoutSignal,
-      }).finally(() => {
+        signal,
+      }, timeOut).finally(() => {
         this.operationDone();
       });
     } catch (e) {
@@ -131,14 +132,12 @@ class AuthClient {
     this.operationStart();
     let response;
     try {
-      const timeoutSignal = AbortSignal.timeout(timeOut);
-      const options = {
-        signal: signal ? AbortSignal.any([timeoutSignal, signal]) : timeoutSignal,
-      };
+      const options = { signal };
       if (headers) options.headers = headers;
-      response = await fetch(
+      response = await fetchWithTimeout(
         `${customAPIBaseUrl || apiBaseUrl}${path}`,
-        options
+        options,
+        timeOut
       ).finally(() => {
         this.operationDone();
       });
@@ -206,15 +205,14 @@ class AuthClient {
     this.operationStart();
     try {
       var token = await this.getToken();
-      var response = await fetch(`${customAPIBaseUrl || apiBaseUrl}${path}`, {
+      var response = await fetchWithTimeout(`${customAPIBaseUrl || apiBaseUrl}${path}`, {
         headers: {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
         method: "PUT",
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(timeOut),
-      }).finally(() => {
+      }, timeOut).finally(() => {
         this.operationDone();
       });
       if (response.ok) return response;
@@ -260,15 +258,14 @@ class AuthClient {
     this.operationStart();
     try {
       var token = await this.getToken();
-      var response = await fetch(`${apiBaseUrl}${path}`, {
+      var response = await fetchWithTimeout(`${apiBaseUrl}${path}`, {
         headers: {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
         method: "POST",
         body: body == null ? null : JSON.stringify(body),
-        signal: AbortSignal.timeout(timeOut),
-      }).finally(() => {
+      }, timeOut).finally(() => {
         this.operationDone();
       });
       if (response.ok) return response;
@@ -308,12 +305,11 @@ class AuthClient {
 
     this.operationStart();
     try {
-      var response = await fetch(`${customAPIBaseUrl || apiBaseUrl}${path}`, {
+      var response = await fetchWithTimeout(`${customAPIBaseUrl || apiBaseUrl}${path}`, {
         headers: { ...headers, "Content-Type": "application/json" },
         method: "POST",
         body: body == null ? null : JSON.stringify(body),
-        signal: AbortSignal.timeout(timeOut),
-      }).finally(() => {
+      }, timeOut).finally(() => {
         this.operationDone();
       });
       if (response.ok) return response;
@@ -354,13 +350,12 @@ class AuthClient {
     this.operationStart();
     try {
       var token = await this.getToken();
-      var response = await fetch(`${apiBaseUrl}${path}`, {
+      var response = await fetchWithTimeout(`${apiBaseUrl}${path}`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
         method: "DELETE",
-        signal: AbortSignal.timeout(timeOut),
-      }).finally(() => {
+      }, timeOut).finally(() => {
         this.operationDone();
       });
       if (response.ok) return response;

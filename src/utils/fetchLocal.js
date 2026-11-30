@@ -1,3 +1,5 @@
+import { fetchWithTimeout } from "./fetchWithTimeout";
+
 /**
  * Wrapper around fetch() for local network requests (Cheesy Arena, FTC Offline)
  * that adds consistent timeout handling and error recovery.
@@ -13,11 +15,5 @@
  * @returns {Promise<Response>}
  */
 export async function fetchLocal(url, { timeout = 10000, signal } = {}) {
-  const timeoutSignal = AbortSignal.timeout(timeout);
-  const combinedSignal = signal
-    ? AbortSignal.any([timeoutSignal, signal])
-    : timeoutSignal;
-
-  const response = await fetch(url, { signal: combinedSignal });
-  return response;
+  return fetchWithTimeout(url, { signal }, timeout);
 }

@@ -332,6 +332,8 @@ export function useEventListLoader(deps) {
           if (val.status === 200) {
             // @ts-ignore
             result = await val.json();
+          } else {
+            throw new Error(`Failed to load events: ${val.status} ${val.statusText || ""}`.trim());
           }
         }
 
@@ -551,7 +553,8 @@ export function useEventListLoader(deps) {
           }
         }
       } catch (e) {
-        console.error(e);
+        console.error("Error loading events:", e);
+        if (epoch === getEventsEpochRef.current) setEventsLoading("");
       }
     } else {
       console.log(
