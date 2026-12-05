@@ -2,11 +2,16 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Developer from "./Developer";
 
-const { useAuthMock, useAuthClientMock } = vi.hoisted(() => ({
+const { toastSuccess, toastError, useAuthMock, useAuthClientMock } = vi.hoisted(() => ({
+  toastSuccess: vi.fn(),
+  toastError: vi.fn(),
   useAuthMock: vi.fn(),
   useAuthClientMock: vi.fn(),
 }));
 
+vi.mock("react-toastify", () => ({
+  toast: { success: toastSuccess, error: toastError },
+}));
 vi.mock("../contextProviders/AuthProvider", () => ({
   useAuth: useAuthMock,
 }));
@@ -75,6 +80,9 @@ describe("Developer user role editor", () => {
     });
     httpClient = {
       get: vi.fn(async (path) => {
+        if (path === "system/seasons") {
+          return response(200, { frc: 2026, ftc: 2026, updatedBy: null, updatedAt: null });
+        }
         if (path === "system/roles") {
           return response(200, [
             {
@@ -166,6 +174,101 @@ describe("Developer user role editor", () => {
       );
       expect(screen.getByText("FIRST Global Write revoked.")).toBeInTheDocument();
       expect(eventRole).not.toBeChecked();
+    });
+  });
+});
+
+describe("Developer season settings", () => {
+  let httpClient;
+  let seasonsPutResponse;
+
+  beforeEach(() => {
+    toastSuccess.mockClear();
+    toastError.mockClear();
+    useAuthMock.mockReturnValue({
+      user: { "https://gatool.org/roles": ["admin"] },
+      getAccessToken: vi.fn(async () => "token"),
+    });
+    httpClient = {
+      get: vi.fn(async (path) => {
+        if (path === "system/seasons") {
+          return response(200, {
+            frc: 2026,
+            ftc: 2026,
+            updatedBy: "previous@example.com",
+            updatedAt: "2026-12-01T12:00:00Z",
+          });
+        }
+        if (path === "system/roles") {
+          return response(200, []);
+        }
+        throw new Error(`Unexpected GET ${path}`);
+      }),
+      put: vi.fn(async () => seasonsPutResponse),
+    };
+    seasonsPutResponse = response(200, {
+      frc: 2026,
+      ftc: 2026,
+      updatedBy: "admin@example.com",
+      updatedAt: "2026-12-05T12:00:00Z",
+    });
+    useAuthClientMock.mockReturnValue([httpClient, 0]);
+  });
+
+  it("loads the current seasons and metadata", async () => {
+    render(<Developer {...developerProps()} />);
+
+    fireEvent.click(screen.getByRole("tab", { name: "Season Settings" }));
+    expect(await screen.findByText(/Last updated by previous@example\.com/)).toBeInTheDocument();
+
+    expect(httpClient.get).toHaveBeenCalledWith("system/seasons");
+  });
+
+  it("saves changed seasons after confirmation", async () => {
+    render(<Developer {...developerProps()} />);
+
+    fireEvent.click(screen.getByRole("tab", { name: "Season Settings" }));
+    await screen.findByText(/Last updated by previous@example\.com/);
+
+    // The mocked react-select renders every option as a button; the first
+    // rendered "2027" belongs to the FRC select.
+    fireEvent.click(screen.getAllByRole("button", { name: "2027" })[0]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Save Current Seasons" }));
+    expect(await screen.findByText("Update current seasons?")).toBeInTheDocument();
+    const frcLine = screen.getByText(/FRC:/).closest("div");
+    expect(frcLine).toHaveTextContent(/2026\s*→\s*2027/);
+
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+
+    await waitFor(() => {
+      expect(httpClient.put).toHaveBeenCalledWith("system/seasons", {
+        frc: 2027,
+        ftc: 2026,
+      });
+      expect(toastSuccess).toHaveBeenCalledWith("Current seasons saved successfully.");
+    });
+  });
+
+  it("shows an error toast when saving fails", async () => {
+    seasonsPutResponse = {
+      status: 500,
+      statusText: "Internal Server Error",
+      json: vi.fn(async () => null),
+    };
+    render(<Developer {...developerProps()} />);
+
+    fireEvent.click(screen.getByRole("tab", { name: "Season Settings" }));
+    await screen.findByText(/Last updated by previous@example\.com/);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "2027" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Save Current Seasons" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Save Changes" }));
+
+    await waitFor(() => {
+      expect(toastError).toHaveBeenCalledWith(
+        "Save failed: Internal Server Error. Please try again."
+      );
     });
   });
 });

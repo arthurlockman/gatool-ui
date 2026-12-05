@@ -15,6 +15,7 @@ import moment from "moment";
 import _ from "lodash";
 import { toast } from "react-toastify";
 import NotificationBanner from "components/NotificationBanner";
+import SeasonSettingsTab from "components/SeasonSettingsTab";
 import { UseAuthClient } from "../contextProviders/AuthClientContext";
 
 const BASE_ROLES = [
@@ -631,6 +632,9 @@ function Developer({
                 </Row>
               </Form>
             </Container>
+          </Tab>
+          <Tab eventKey="seasons" title="Season Settings">
+            <SeasonSettingsTab />
           </Tab>
         </Tabs>
       ) : (
