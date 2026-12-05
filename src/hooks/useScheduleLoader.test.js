@@ -158,6 +158,29 @@ describe("useScheduleLoader (FRC)", () => {
     expect(deps.getEventStats).toHaveBeenCalledWith("2026", "MAWOR");
   });
 
+  it("marks replay scores ambiguous when the feed contains multiple results for the same match", async () => {
+    setEvent();
+    const alliance = { alliance: "Blue", totalPoints: 10, rp: 1 };
+    const red = { alliance: "Red", totalPoints: 20, rp: 3 };
+    server.use(
+      http.get(`${BASE}/2026/schedule/hybrid/MAWOR/qual`, () =>
+        HttpResponse.json({ Schedule: { schedule: [{
+          matchNumber: 1, tournamentLevel: "Qualification", isReplay: true,
+          startTime: "2026-03-01T10:00:00", teams: [],
+        }] } })),
+      http.get(`${BASE}/2026/scores/MAWOR/qual`, () =>
+        HttpResponse.json({ MatchScores: [
+          { matchNumber: 1, alliances: [alliance, red] },
+          { matchNumber: 1, alliances: [alliance, red] },
+        ] })),
+    );
+    const deps = makeDeps();
+    const { result } = renderHook(() => useScheduleLoader(deps));
+    await result.current.getSchedule(true);
+    await waitFor(() => expect(deps.setQualSchedule).toHaveBeenCalled());
+    expect(deps.setQualSchedule.mock.calls.at(-1)[0].schedule[0].ambiguousReplayScores).toBe(true);
+  });
+
   it("loads the playoff schedule and merges playoff scores", async () => {
     setEvent();
     const deps = makeDeps();

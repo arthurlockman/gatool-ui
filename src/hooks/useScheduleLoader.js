@@ -615,9 +615,13 @@ export function useScheduleLoader(deps, opts = {}) {
         qualScores?.MatchScores &&
         selectedEvent?.value?.type !== "OffSeason" && !qualScheduleFromTBA
       ) {
-        const matchResults = qualScores.MatchScores.filter((scoreMatch) => {
+        const matchingResults = qualScores.MatchScores.filter((scoreMatch) => {
           return scoreMatch.matchNumber === match.matchNumber;
-        })[0];
+        });
+        const matchResults = matchingResults[0];
+        if (match.isReplay && matchingResults.length > 1) {
+          match.ambiguousReplayScores = true;
+        }
         if (matchResults) {
           match.scores = matchResults;
           // FIRST Global: alliances[0]=Red, alliances[1]=Blue (named via .alliance field)

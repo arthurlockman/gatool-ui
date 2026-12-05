@@ -1,5 +1,15 @@
 export const appUpdates = [
   {
+    date: "December 4, 2026",
+    message: (
+      <ul>
+        <li>FRC and FTC:</li>
+        <ul>
+          <li>Added column in Play-by-Play team stats section to show how many RP a team needs to keep or increase their ranking.</li>
+        </ul>
+      </ul>
+    ),
+  },{
     date: "November 29, 2026",
     message: (
       <ul>
