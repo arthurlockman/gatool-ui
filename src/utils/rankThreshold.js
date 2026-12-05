@@ -25,6 +25,69 @@ function ftcRankingPoints(match, alliance) {
   return (own > other ? 3 : own === other ? 1 : 0) + bonuses.filter(Boolean).length;
 }
 
+function ambiguousReplay(previous, context, posted) {
+  if (!previous.isReplay) return false;
+  if (!Number.isFinite(posted) || previous.ambiguousReplayScores ||
+      context.qualMatches.filter(m => number(m.matchNumber) === number(previous.matchNumber)).length !== 1) return true;
+  if (Number.isFinite(context.start) && posted >= context.start &&
+      number(previous.matchNumber) < context.matchNumber) return true;
+  return !Number.isFinite(context.start) && matchHasPostedResult(context.match);
+}
+
+function isAfterSelectedMatch(previous, context, posted) {
+  const previousStart = Date.parse(previous.actualStartTime);
+  if (!Number.isFinite(context.start)) return number(previous.matchNumber) >= context.matchNumber;
+  if (Number.isFinite(posted)) return posted >= context.start;
+  if (Number.isFinite(previousStart)) return previousStart >= context.start;
+  return number(previous.matchNumber) >= context.matchNumber;
+}
+
+function firstGlobalScore(previous, member, side) {
+  if (member.dq) return null;
+  const score = number(previous[`score${side}Final`]);
+  return score !== null && Number.isInteger(score) && score >= 0 ? score : null;
+}
+
+function priorResult(previous, member, context) {
+  if (!matchHasPostedResult(previous) || (member.dq !== true && member.dq !== false)) return null;
+  const side = member.station?.toLowerCase().startsWith("red") ? "Red"
+    : member.station?.toLowerCase().startsWith("blue") ? "Blue" : null;
+  if (!side) return null;
+  if (context.firstGlobalMode) return firstGlobalScore(previous, member, side);
+  const alliance = previous.scores?.alliances?.find(a => a.alliance?.toLowerCase() === side.toLowerCase());
+  if (!alliance) return null;
+  const rp = context.ftcMode ? ftcRankingPoints(previous, alliance) : number(alliance.rp);
+  if (rp === null || !Number.isInteger(rp) || rp < 0) return null;
+  return member.dq ? 0 : rp;
+}
+
+function earlierResults(team, context) {
+  const results = [];
+  for (const previous of context.qualMatches) {
+    if (previous.matchNumber === context.match.matchNumber) continue;
+    const member = previous.teams?.find(t => String(t.teamNumber) === String(team.teamNumber));
+    if (!member || member.surrogate) continue;
+    const posted = Date.parse(previous.postResultTime);
+    if (ambiguousReplay(previous, context, posted)) return null;
+    if (isAfterSelectedMatch(previous, context, posted)) continue;
+    const result = priorResult(previous, member, context);
+    if (result === null) return null;
+    results.push(result);
+  }
+  return results;
+}
+
+function firstGlobalThreshold(scores) {
+  if (!scores.length) return 1;
+  if (scores.length === 1) return null;
+  const sum = scores.reduce((a, b) => a + b, 0);
+  const lowest = Math.min(...scores);
+  const countedTotal = sum - lowest;
+  const target = roundedAverage(countedTotal, scores.length - 1);
+  return Math.max(lowest + 1,
+    Math.ceil(((2 * target + 1) * scores.length - 200 * countedTotal) / 200));
+}
+
 /**
  * Estimate the score needed to increase this team's own pre-match average.
  * Earlier results must be posted before the match starts; for an unstarted
@@ -38,60 +101,8 @@ export function rankThreshold({ team, match, year, ftcMode, firstGlobalMode, dat
   const matchNumber = number(match.matchNumber);
   const start = Date.parse(match.actualStartTime);
   if (!Number.isInteger(matchNumber) || matchNumber < 1 || match.isReplay) return null;
-  let total = 0;
-  let count = 0;
-  const scores = [];
-
-  for (const previous of qualMatches) {
-    if (previous.matchNumber === match.matchNumber) continue;
-    const member = previous.teams?.find(t => String(t.teamNumber) === String(team.teamNumber));
-    if (!member || member.surrogate) continue;
-    const posted = Date.parse(previous.postResultTime);
-    const previousStart = Date.parse(previous.actualStartTime);
-    if (previous.isReplay) {
-      if (!Number.isFinite(posted) || previous.ambiguousReplayScores ||
-          qualMatches.filter(m => number(m.matchNumber) === number(previous.matchNumber)).length !== 1) return null;
-      if (Number.isFinite(start) && posted >= start && number(previous.matchNumber) < matchNumber) return null;
-      if (!Number.isFinite(start) && matchHasPostedResult(match)) return null;
-    }
-    if (Number.isFinite(start)) {
-      if (Number.isFinite(posted) && posted >= start) continue;
-      if (!Number.isFinite(posted) && Number.isFinite(previousStart) && previousStart >= start) continue;
-      if (!Number.isFinite(posted) && !Number.isFinite(previousStart) && number(previous.matchNumber) >= matchNumber) continue;
-    } else if (number(previous.matchNumber) >= matchNumber) {
-      continue;
-    }
-    if (!matchHasPostedResult(previous)) return null;
-    if (member.dq !== true && member.dq !== false) return null;
-    const side = member.station?.toLowerCase().startsWith("red") ? "Red"
-      : member.station?.toLowerCase().startsWith("blue") ? "Blue" : null;
-    if (!side) return null;
-
-    if (firstGlobalMode) {
-      if (member.dq) return null;
-      const score = number(previous[`score${side}Final`]);
-      if (score === null || !Number.isInteger(score) || score < 0) return null;
-      scores.push(score);
-      continue;
-    }
-
-    const alliance = previous.scores?.alliances?.find(a => a.alliance?.toLowerCase() === side.toLowerCase());
-    if (!alliance) return null;
-    const rp = ftcMode ? ftcRankingPoints(previous, alliance) : number(alliance.rp);
-    if (rp === null || !Number.isInteger(rp) || rp < 0) return null;
-    total += member.dq ? 0 : rp;
-    count++;
-  }
-
-  if (firstGlobalMode) {
-    if (!scores.length) return 1;
-    if (scores.length === 1) return null;
-    const sum = scores.reduce((a, b) => a + b, 0);
-    const lowest = Math.min(...scores);
-    const countedTotal = sum - lowest;
-    const target = roundedAverage(countedTotal, scores.length - 1);
-    return Math.max(lowest + 1,
-      Math.ceil(((2 * target + 1) * scores.length - 200 * countedTotal) / 200));
-  }
-  return neededForAverage(total, count);
+  const results = earlierResults(team, { match, matchNumber, start, qualMatches, ftcMode, firstGlobalMode });
+  if (results === null) return null;
+  if (firstGlobalMode) return firstGlobalThreshold(results);
+  return neededForAverage(results.reduce((sum, rp) => sum + rp, 0), results.length);
 }
