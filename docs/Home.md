@@ -70,6 +70,7 @@ gatool features a top navigation bar with the following main sections:
 
 ## Quick Tips
 
+- **RP needed** appears during the final third of qualification matches (rounded up to a whole match). It estimates the points needed to increase the team's own pre-match ranking-point average, using earlier posted qualification results. Displayed rank and AV RP reflect current standings. A higher average does not guarantee a higher rank. FIRST Global shows a match-score estimate instead, accounting for the dropped lowest score. N/A means sufficient supported data are unavailable; estimates cover 2026 official FRC and non-league FTC matches, and FIRST Global when complete match and card data are available. Offline and other data sources are not supported.
 - **Install as App**: Use your browser's "Install" or "Add to Home Screen" feature for full-screen experience
 - **Tab Colors**: Navigation tabs change color to indicate data readiness
   - 🔴 Red: Data not loaded

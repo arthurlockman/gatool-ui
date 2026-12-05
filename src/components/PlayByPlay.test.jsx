@@ -100,4 +100,28 @@ describe("PlayByPlay statistics table", () => {
 
         expect(screen.getByText(/Team high score/).closest("td")).toHaveAttribute("colspan", "5");
     });
+
+    it.each([[false, "RP needed", "6"], [true, "Score needed", "4"]])(
+        "shows the threshold and adjusts the high-score span (FIRST Global=%s)",
+        (firstGlobalMode, label, colspan) => {
+            render(<table><tbody><tr><PlayByPlay station="Blue1"
+                team={{ ...team, showRankThreshold: true, rankThreshold: 4 }}
+                firstGlobalMode={firstGlobalMode} /></tr></tbody></table>);
+            expect(screen.getByTitle(/increase this team's pre-match average/)).toHaveTextContent(new RegExp(`^${label}4$`));
+            expect(screen.getByText(/Team high score/).closest("td")).toHaveAttribute("colspan", colspan);
+        }
+    );
+
+    it("shows a first-match threshold even before rankings are available", () => {
+        render(<table><tbody><tr><PlayByPlay station="Blue1"
+            team={{ ...team, rank: null, showRankThreshold: true, rankThreshold: 1 }} /></tr></tbody></table>);
+        expect(screen.getByTitle(/increase this team's pre-match average/)).toHaveTextContent("RP needed1");
+    });
+
+    it("keeps the current RP average alongside RP needed", () => {
+        render(<table><tbody><tr><PlayByPlay station="Blue1"
+            team={{ ...team, sortOrder1: 3, showRankThreshold: true, rankThreshold: 3 }} /></tr></tbody></table>);
+        expect(screen.getByText(/AV RP/)).toHaveTextContent("AV RP 3");
+        expect(screen.getByTitle(/increase this team's pre-match average/)).toHaveTextContent("RP needed3");
+    });
 });

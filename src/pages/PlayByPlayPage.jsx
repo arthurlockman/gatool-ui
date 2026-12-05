@@ -16,6 +16,7 @@ import { getAllianceLookupEntry } from "../utils/allianceLookup";
 import { matchHasPostedResult } from "../utils/playoffReserveEdits";
 import { applyPlayoffStationOrderToMatch } from "../utils/playoffStationOrderEdits";
 import { getPlayByPlayDisplayOrder } from "../utils/playByPlayDisplayOrder";
+import { rankThreshold } from "../utils/rankThreshold";
 import { useSettings } from "../contexts/SettingsContext";
 import { useEventData } from "contexts/EventDataContext";
 import { useEventActions } from "contexts/EventActionsContext";
@@ -448,10 +449,36 @@ function PlayByPlayPage({
   });
 
   var teamDetails = [];
+  const qualificationMatches = firstGlobalMode
+    ? (qualScheduleAllFields?.schedule?.schedule ?? qualScheduleAllFields?.schedule ??
+      qualSchedule?.schedule?.schedule ?? qualSchedule?.schedule ?? [])
+    : (qualSchedule?.schedule?.schedule ?? qualSchedule?.schedule ?? []);
+  const qualificationIndex = qualificationMatches.indexOf(rawMatchDetailsForReserve);
+  const showRankThreshold = !adHocMode &&
+    matchDetails?.tournamentLevel?.toLowerCase() === "qualification" &&
+    qualificationIndex >= 0 &&
+    qualificationIndex >= Math.floor(qualificationMatches.length * 2 / 3);
+  const unsupportedRankEvent = selectedEvent?.value?.code?.includes("OFFLINE") ||
+    (ftcMode && !firstGlobalMode && !!selectedEvent?.value?.leagueCode);
   if (teamList && matchDetails && communityUpdates) {
     //fill in the team details
     displayOrder.forEach((station) => {
-      teamDetails[station] = updateTeamDetails(station, matchDetails);
+      const team = updateTeamDetails(station, matchDetails);
+      const threshold = showRankThreshold ? rankThreshold({
+        team,
+        match: matchDetails,
+        year: selectedYear?.value,
+        ftcMode,
+        firstGlobalMode,
+        dataSource: qualSchedule?.dataSource,
+        unsupportedEvent: unsupportedRankEvent,
+        qualMatches: qualificationMatches,
+      }) : null;
+      teamDetails[station] = {
+        ...team,
+        showRankThreshold,
+        rankThreshold: threshold,
+      };
     });
   }
 
