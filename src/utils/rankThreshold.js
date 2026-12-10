@@ -119,15 +119,25 @@ function neededToPassNextTeam(teamNumber, standings) {
   return Math.max(0, Math.floor(nextTotal - current.total) + 1);
 }
 
+function isSupportedThresholdInput({ team, match, year, ftcMode, firstGlobalMode, dataSource, qualMatches, unsupportedEvent }) {
+  const expectedDataSource = firstGlobalMode ? "FIRST Global" : ftcMode ? "FTC API" : "FRC";
+  return String(year) === "2026" &&
+    match?.tournamentLevel?.toLowerCase() === "qualification" &&
+    !unsupportedEvent &&
+    !team?.surrogate &&
+    !!team?.teamNumber &&
+    Array.isArray(qualMatches) &&
+    dataSource === expectedDataSource;
+}
+
 /**
  * Estimate the ranking points needed to pass the next team before this match.
  * Earlier results must be posted before the match starts; for an unstarted
  * match, use posted matches with a lower qualification number.
  */
 export function rankThreshold({ team, match, year, ftcMode, firstGlobalMode, dataSource, qualMatches, unsupportedEvent }) {
-  if (String(year) !== "2026" || match?.tournamentLevel?.toLowerCase() !== "qualification" ||
-      unsupportedEvent || team?.surrogate || !team?.teamNumber || !Array.isArray(qualMatches)) return null;
-  if (dataSource !== (firstGlobalMode ? "FIRST Global" : ftcMode ? "FTC API" : "FRC")) return null;
+  const input = { team, match, year, ftcMode, firstGlobalMode, dataSource, qualMatches, unsupportedEvent };
+  if (!isSupportedThresholdInput(input)) return null;
 
   const matchNumber = number(match.matchNumber);
   const start = Date.parse(match.actualStartTime);
