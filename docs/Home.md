@@ -52,7 +52,7 @@ gatool features a top navigation bar with the following main sections:
 - **📅 Schedule**: View match schedules (practice, quals, playoffs)
 - **📋 Teams**: Manage team data and notes
 - **🔢 Ranks**: View current rankings and statistics
-- **📢 Announce**: Main announcement screen with team details
+- **📢 Announce**: Main announcement screen with team details. FTC events have Announce Card, Match Replay, and Match Repost buttons below the match controls on Announce and Play-by-Play.
 - **⚡ Play-by-Play**: Live match commentary tools
 - **👍 Alliance Selection/Playoffs**: Alliance selection process and playoff brackets
 - **🏆 Awards**: Award announcement tools
@@ -70,6 +70,7 @@ gatool features a top navigation bar with the following main sections:
 
 ## Quick Tips
 
+- **RP** appears during the final third of qualification matches (rounded up to a whole match). It shows the team's pre-match RP total and the points needed to exceed the next higher team in the order after adjusting every team's total to the event's highest completed match count using its own RP average. The points needed are calculated from the team's actual pre-match total. A value of 0 means no other adjusted total is higher; N/A means sufficient supported results are unavailable. FIRST Global continues to show the match score needed to increase its average, accounting for the dropped lowest score. Estimates cover 2026 official FRC and non-league FTC matches, and FIRST Global when complete match and card data are available. Offline and other data sources are not supported.
 - **Install as App**: Use your browser's "Install" or "Add to Home Screen" feature for full-screen experience
 - **Tab Colors**: Navigation tabs change color to indicate data readiness
   - 🔴 Red: Data not loaded

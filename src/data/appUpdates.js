@@ -1,5 +1,20 @@
 export const appUpdates = [
   {
+    date: "December 9, 2026",
+    message: (
+      <ul>
+        <li>All programs:</li>
+        <ul>
+          <li>Added a new "Announce Card" button to facilitate reporting fouls during matches.</li>
+        </ul>
+        <li>FRC and FTC:</li>
+        <ul>
+          <li>Added column in Play-by-Play team stats section to show how many RP a team needs to increase their ranking.</li>
+          <li>Added buttons to announce Cards, Match Replays and Match Reposts</li>
+        </ul>
+      </ul>
+    ),
+  },{
     date: "November 29, 2026",
     message: (
       <ul>

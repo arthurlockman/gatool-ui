@@ -1,23 +1,97 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { fireEvent, render as renderUI, screen, within } from "@testing-library/react";
+import { HotkeysProvider } from "react-hotkeys-hook";
 import BottomButtons from "./BottomButtons";
 import { useEventData } from "contexts/EventDataContext";
+import { useSettings } from "../contexts/SettingsContext";
 
 vi.mock("contexts/EventDataContext", () => ({ useEventData: vi.fn() }));
 vi.mock("../contexts/SettingsContext", () => ({
-  useSettings: () => ({
+  useSettings: vi.fn(() => ({
     showWorldAndStatsOnAnnouncePlayByPlay: false,
     highScoreMode: false,
     nonStandardPlayoffs: false,
     playoffCountOverride: null,
-  }),
+  })),
 }));
-vi.mock("./FoulButtons", () => ({ default: () => null }));
-vi.mock("./HighScoresSummary", () => ({ default: () => null }));
+vi.mock("./HighScoresSummary", () => ({ default: () => <div data-testid="high-scores">High scores</div> }));
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+function render(ui) {
+  return renderUI(ui, { wrapper: HotkeysProvider });
+}
 
 function match(matchNumber, winner = "") {
   return { matchNumber, tournamentLevel: "Playoff", description: `Final ${matchNumber}`, winner: { winner } };
 }
+
+    describe("FTC announcement row", () => {
+      function renderFTC(mode) {
+        const current = {
+          matchNumber: 1,
+          description: "Qualification 1",
+          tournamentLevel: "Qualification",
+          field: "1",
+          teams: [],
+        };
+        const selectedEvent = { value: { code: "FTC" } };
+        useEventData.mockReturnValue({
+          currentMatch: 1,
+          ftcMode: mode,
+          selectedEvent,
+          qualSchedule: { schedule: [current] },
+        });
+        return render(<BottomButtons currentMatch={1} matchDetails={current} ftcMode={mode} selectedEvent={selectedEvent} />);
+      }
+
+      it.each(["FTCOnline", "FTCLocal"])("shows three equal-width actions in %s", (value) => {
+        renderFTC({ value });
+        const row = screen.getByLabelText("Match announcements");
+        const buttons = within(row).getAllByRole("button");
+        expect(buttons.map((button) => button.textContent)).toEqual(["Announce Card", "Match Replay", "Match Repost"]);
+        for (const button of buttons) {
+          expect(button.parentElement).toHaveClass("col-4");
+          expect(button).toHaveClass("w-100");
+        }
+        expect(screen.getAllByRole("button", { name: "Announce Card" })).toHaveLength(2);
+      });
+
+      it.each([0, 1])("opens the existing card flow from Announce Card button %s", (index) => {
+        renderFTC({ value: "FTCOnline" });
+        fireEvent.click(screen.getAllByRole("button", { name: "Announce Card" })[index]);
+        const dialog = within(screen.getByRole("dialog"));
+        expect(dialog.getByRole("button", { name: "Yellow Card", exact: true })).toBeInTheDocument();
+        expect(dialog.getByRole("button", { name: "Second Yellow Card", exact: true })).toBeInTheDocument();
+        expect(dialog.getByRole("button", { name: "Red Card", exact: true })).toBeInTheDocument();
+      });
+
+      it("places announcements above high scores and keeps foul buttons below", () => {
+        useSettings.mockReturnValueOnce({ showWorldAndStatsOnAnnouncePlayByPlay: true });
+        renderFTC({ value: "FTCOnline" });
+        const row = screen.getByLabelText("Match announcements");
+        const scores = screen.getByTestId("high-scores");
+        const foul = screen.getAllByRole("button", { name: "Announce Card" })[1];
+        expect(row.compareDocumentPosition(scores) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(scores.compareDocumentPosition(foul) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      });
+
+      it.each(["Match Replay", "Match Repost"])("opens %s from the new row", (label) => {
+        renderFTC({ value: "FTCOnline" });
+        fireEvent.click(screen.getByRole("button", { name: label }));
+        const dialog = within(screen.getByRole("dialog"));
+        expect(dialog.getByRole("combobox", { name: "Match" })).toBeInTheDocument();
+        expect(dialog.getByRole("option", { name: "Qualification 1 of 1" })).toBeInTheDocument();
+      });
+
+      it.each([null, { value: "FIRSTGlobal" }])("omits the new row outside FTC: %j", (mode) => {
+        renderFTC(mode);
+        expect(screen.queryByLabelText("Match announcements")).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Announce Card" })).toBeInTheDocument();
+      });
+    });
 
 describe("offline finals advantage", () => {
   it.each([

@@ -1586,6 +1586,38 @@ button.alliance-backup-modal-alliance-action-btn:disabled {
   border : 2px solid #ccc;
 }
 
+.foulAnnouncementHeading {
+  font-size: 1.2rem;
+}
+
+.foulAnnouncementBody {
+  font-size: 1.5rem;
+}
+
+.foulCardChoices,
+.foulRecipientChoices {
+  display: flex;
+  gap: 12px;
+}
+
+.foulCardChoices > button {
+  flex: 1;
+  min-height: 120px;
+}
+
+.foulAllianceChoices {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.foulRuleChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 .coopertition {
   background-color: rgb(243, 235, 154) !important;
 }

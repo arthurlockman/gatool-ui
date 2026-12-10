@@ -1,10 +1,12 @@
 import { Row, Col, Button } from "react-bootstrap";
 import FoulButtons from "./FoulButtons";
+import MatchAnnouncements from "./MatchAnnouncements";
 import HighScoresSummary from "./HighScoresSummary";
 import { CaretLeftFill, CaretRightFill } from "react-bootstrap-icons";
 import PlayoffDetails from "../components/PlayoffDetails";
 import { useSettings } from "../contexts/SettingsContext";
 import { useEventData } from "contexts/EventDataContext";
+import { getPlayByPlayDisplayOrder } from "../utils/playByPlayDisplayOrder";
 
 
 function BottomButtons({
@@ -27,7 +29,7 @@ function BottomButtons({
   districts,
   ftcLeagues,
 }) {
-  const { showWorldAndStatsOnAnnouncePlayByPlay, highScoreMode, nonStandardPlayoffs } = useSettings();
+  const { showWorldAndStatsOnAnnouncePlayByPlay, highScoreMode, nonStandardPlayoffs, swapScreen } = useSettings();
   const { firstGlobalMode, remapNumberToString, offlinePlayoffSchedule } = useEventData();
   function formatAllianceMembers(raw) {
     if (!firstGlobalMode || !raw) return raw;
@@ -137,26 +139,40 @@ function BottomButtons({
             )}
           </Col>
         </Row>
-        {showWorldAndStatsOnAnnouncePlayByPlay !== false && (
-          <>
-            <Row className="mt-3">
-              <Col />
-            </Row>
-            <HighScoresSummary
-              worldStats={worldStats}
-              ftcRegionHighScores={ftcRegionHighScores}
-              ftcLeagueHighScores={ftcLeagueHighScores}
-              frcDistrictHighScores={frcDistrictHighScores}
-              selectedEvent={selectedEvent}
-              selectedYear={selectedYear}
-              eventNamesCY={eventNamesCY}
-              districts={districts}
-              ftcLeagues={ftcLeagues}
-            />
-          </>
-        )}
         <Row>
-          <FoulButtons currentYear={selectedEvent?.year} ftcMode={ftcMode} />
+          <FoulButtons
+            key={`${selectedEvent?.value?.code}-${currentMatch}-${matchDetails?.tournamentLevel}-${ftcMode?.value}`}
+            currentYear={selectedEvent?.year}
+            ftcMode={ftcMode}
+            matchDetails={matchDetails}
+            displayOrder={getPlayByPlayDisplayOrder(ftcMode, swapScreen)}
+            remapNumberToString={remapNumberToString}
+            renderAnnouncementActions={(announcePenalty) => (
+              <Col xs={12}>
+                {["FTCOnline", "FTCLocal"].includes(ftcMode?.value) && (
+                  <MatchAnnouncements onAnnouncePenalty={announcePenalty} />
+                )}
+                {showWorldAndStatsOnAnnouncePlayByPlay !== false && (
+                  <>
+                    <Row className="mt-3">
+                      <Col />
+                    </Row>
+                    <HighScoresSummary
+                      worldStats={worldStats}
+                      ftcRegionHighScores={ftcRegionHighScores}
+                      ftcLeagueHighScores={ftcLeagueHighScores}
+                      frcDistrictHighScores={frcDistrictHighScores}
+                      selectedEvent={selectedEvent}
+                      selectedYear={selectedYear}
+                      eventNamesCY={eventNamesCY}
+                      districts={districts}
+                      ftcLeagues={ftcLeagues}
+                    />
+                  </>
+                )}
+              </Col>
+            )}
+          />
         </Row>
         <Row>
            <br />

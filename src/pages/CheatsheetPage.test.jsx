@@ -3,8 +3,10 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import CheatsheetPage from "./CheatsheetPage";
 
 vi.mock("contexts/EventDataContext", () => ({ useEventData: vi.fn() }));
+vi.mock("../contexts/SettingsContext", () => ({ useSettings: () => ({}) }));
 vi.mock("../contextProviders/AuthClientContext", () => ({
   apiBaseUrl: "https://api.gatool.org/v3/",
+  UseAuthClient: () => [{}],
 }));
 vi.mock("react-quizlet-flashcard", () => ({
   FlashcardArray: ({ deck }) => (
@@ -71,6 +73,15 @@ describe("CheatsheetPage", () => {
       "src",
       "/cheatsheet/biobuzz_cheat_sheet_10132026.png"
     );
+    expect(screen.queryByRole("button", { name: "Match Replay" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Match Repost" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Announce Card" })).not.toBeInTheDocument();
+  });
+
+  it("does not show match announcements in FTC offline mode", () => {
+    setupMocks({ ftcMode: { value: "FTCLocal", label: "FTC Local Server" } });
+    render(<CheatsheetPage />);
+    expect(screen.queryByRole("button", { name: "Match Replay" })).not.toBeInTheDocument();
   });
 
   it("shows the FIRST Global cheat sheet when in FIRST Global mode", () => {
@@ -80,10 +91,12 @@ describe("CheatsheetPage", () => {
       "src",
       "/cheatsheet/IGNITING_INNOVATION_Cheat_Sheet_10062026.png"
     );
+    expect(screen.queryByRole("button", { name: "Match Replay" })).not.toBeInTheDocument();
   });
 
   it("renders flashcards when teams and community updates are available", () => {
     render(<CheatsheetPage />);
+    expect(screen.queryByRole("button", { name: "Match Replay" })).not.toBeInTheDocument();
     expect(screen.getByTestId("flashcard-array")).toHaveTextContent("1 cards");
     expect(
       screen.getByText(/helpful flash cards you can use/i)

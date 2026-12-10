@@ -100,4 +100,36 @@ describe("PlayByPlay statistics table", () => {
 
         expect(screen.getByText(/Team high score/).closest("td")).toHaveAttribute("colspan", "5");
     });
+
+    it.each([[false, "RP", "6"], [true, "Score needed", "4"]])(
+        "shows the threshold and adjusts the high-score span (FIRST Global=%s)",
+        (firstGlobalMode, label, colspan) => {
+            render(<table><tbody><tr><PlayByPlay station="Blue1"
+                team={{ ...team, showRankThreshold: true, rankThreshold: { total: 18, needed: 4 } }}
+                firstGlobalMode={firstGlobalMode} /></tr></tbody></table>);
+            const threshold = screen.getByTitle(firstGlobalMode
+                ? /FIRST Global match-score average/
+                : /next higher team's match-adjusted RP total/);
+            expect(threshold).toHaveTextContent(label);
+            expect(threshold).toHaveTextContent("4");
+            expect(screen.getByText(/Team high score/).closest("td")).toHaveAttribute("colspan", colspan);
+        }
+    );
+
+    it("shows a first-match threshold even before rankings are available", () => {
+        render(<table><tbody><tr><PlayByPlay station="Blue1"
+            team={{ ...team, rank: null, showRankThreshold: true, rankThreshold: { total: 0, needed: 1 } }} /></tr></tbody></table>);
+        expect(screen.getByText("Total: 0")).toBeInTheDocument();
+        expect(screen.getByTitle(/next higher team's match-adjusted RP total/)).toHaveTextContent("1");
+    });
+
+    it("shows the centered RP total and upward threshold", () => {
+        render(<table><tbody><tr><PlayByPlay station="Blue1"
+            team={{ ...team, showRankThreshold: true, rankThreshold: { total: 7, needed: 3 } }} /></tr></tbody></table>);
+        const threshold = screen.getByTitle(/next higher team's match-adjusted RP total/);
+        expect(screen.getByText("Total: 7")).toBeInTheDocument();
+        expect(threshold).toHaveTextContent("3");
+        expect(threshold.querySelector("svg")).toBeInTheDocument();
+        expect(threshold).toHaveClass("wltCol");
+    });
 });

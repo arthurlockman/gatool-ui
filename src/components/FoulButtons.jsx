@@ -5,50 +5,302 @@ import {
   ModalHeader,
   ModalBody,
   ModalFooter,
+  Alert,
 } from "react-bootstrap";
-import { useState } from "react";
+import { Children, isValidElement, useEffect, useState } from "react";
 import _ from "lodash";
 import { useHotkeysContext, useHotkeys } from "react-hotkeys-hook";
 import { commonFouls } from "../data/fouls";
 import { commonFoulsFTC } from "../data/foulsFTC";
 import { commonFoulsFirstGlobal } from "../data/foulsFirstGlobal";
 import { isFirstGlobalMode } from "../utils/programConstants";
+import { getPlayByPlayDisplayOrder } from "../utils/playByPlayDisplayOrder";
 
-function FoulButtons({ currentYear, ftcMode = null }) {
+function violationText(node) {
+  return Children.toArray(node).map((child) =>
+    isValidElement(child) ? violationText(child.props.children) : String(child)
+  ).join(" ");
+}
+
+function FoulDialogBody({
+  step, card, foul, foulData, inPlayoffs, recipient, matchDetails, displayOrder,
+  remapNumberToString, setCard, setStep, setFoul, setRecipient,
+}) {
+  if (step === "card" || step === "yellowCard") {
+    return (
+      <div className="foulCardChoices">
+        {(step === "yellowCard" ? [
+          ["yellow", "Yellow Card"],
+          ["secondYellow", "Second Yellow Card"],
+        ] : [
+          ["yellow", "Yellow Card"],
+          ["secondYellow", "Second Yellow Card"],
+          ["red", "Red Card"],
+        ]).map(([value, label]) => (
+          <Button
+            key={value}
+            variant={value === "red" ? "danger" : "warning"}
+            size="lg"
+            onClick={() => {
+              setCard(value);
+              setStep(step === "yellowCard" ? "recipient" : "rule");
+            }}
+          >{label}</Button>
+        ))}
+      </div>
+    );
+  }
+
+  if (step === "rule") {
+    const selectedColor = card === "red" ? "red" : "yellow";
+    const ruleChoices = _.sortBy(foulData, ["code"]).filter((rule) =>
+      ["yellow", "red"].includes(rule.card) &&
+      (rule.card === selectedColor ||
+        new RegExp(`\\b${selectedColor}\\b`, "i").test(violationText(rule.violation)))
+    );
+    return (
+      <>
+        {ruleChoices.length === 0 && (
+          <Alert variant="warning">No rules can issue this card.</Alert>
+        )}
+        <div className="foulRuleChoices">
+          {ruleChoices.map((rule) => (
+            <Button
+              key={rule.code}
+              variant={selectedColor === "red" ? "danger" : "warning"}
+              size="lg"
+              onClick={() => {
+                setFoul(rule);
+                setStep("recipient");
+              }}
+            >{rule.code}</Button>
+          ))}
+        </div>
+      </>
+    );
+  }
+
+  if (step === "recipient") {
+    return (
+      <FoulRecipientChoices
+        inPlayoffs={inPlayoffs}
+        matchDetails={matchDetails}
+        displayOrder={displayOrder}
+        remapNumberToString={remapNumberToString}
+        onSelect={(value) => {
+          setRecipient(value);
+          setStep("detail");
+        }}
+      />
+    );
+  }
+
+  if (step === "detail") {
+    return (
+      <div className="foulAnnouncementBody text-center">
+        <p><i>Announce match score results first. Then read this script to the audience TWICE.</i></p>
+        <p><b>{getAnnouncement(inPlayoffs, recipient, card, foul)}</b></p>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <h5>{foul?.text}</h5>
+      <p><i>Violation: {foul?.violation}</i></p>
+    </>
+  );
+}
+
+function FoulRecipientChoices({ inPlayoffs, matchDetails, displayOrder, remapNumberToString, onSelect }) {
+  const allianceOrder = displayOrder[0]?.startsWith("Red")
+    ? ["Red", "Blue"] : ["Blue", "Red"];
+  return (
+    <>
+      {!inPlayoffs && !matchDetails?.teams?.some((team) => team.teamNumber) && (
+        <Alert variant="warning">No teams are available for this match.</Alert>
+      )}
+      <div className="foulRecipientChoices">
+        {allianceOrder.map((alliance) => (
+          <div key={alliance} className="foulAllianceChoices" role="group" aria-label={`${alliance} Alliance`}>
+            {inPlayoffs ? (
+              <Button
+                variant={alliance === "Red" ? "danger" : "primary"}
+                size="lg"
+                onClick={() => onSelect(alliance)}
+              >{alliance} Alliance</Button>
+            ) : displayOrder.filter((station) => station.startsWith(alliance)).map((station) => {
+              const team = matchDetails?.teams?.find((entry) => entry.station === station);
+              return team?.teamNumber ? (
+                <Button
+                  key={station}
+                  variant={alliance === "Red" ? "danger" : "primary"}
+                  size="lg"
+                  onClick={() => onSelect(remapNumberToString(team.teamNumber))}
+                >{remapNumberToString(team.teamNumber)}</Button>
+              ) : null;
+            })}
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function FoulList({ foulData, handleShow }) {
+  const sorted = _.sortBy(foulData, ["card", "code", "rp"]);
+  const cardFouls = sorted.filter((foul) => foul.card === "red" || foul.card === "yellow");
+  const otherFouls = sorted.filter((foul) => foul.card !== "red" && foul.card !== "yellow");
+  return [...cardFouls, ...otherFouls].map((foul) => (
+    <Button
+      onClick={() => handleShow(foul)}
+      className="foulButtons"
+      variant={foul.card === "yellow" ? "warning" : foul.card === "red" ? "danger" : "info"}
+      key={foul.code}
+    >
+      {foul.rp && <><b>RP</b>{" "}</>}
+      {foul.code}
+    </Button>
+  ));
+}
+
+function getAnnouncement(inPlayoffs, recipient, card, foul) {
+  const subject = inPlayoffs ? `The ${recipient} Alliance` : `Team ${recipient}`;
+  const description = card === "secondYellow"
+    ? "a second Yellow card, escalating to a Red card,"
+    : `a ${card === "red" ? "Red" : "Yellow"} card`;
+  return `${subject} is receiving ${description} for ${foul.code} – ${foul.name}`;
+}
+
+function getDialogTitle(step, inPlayoffs, card, foul) {
+  if (step === "card" || step === "yellowCard") return "Choose a card";
+  if (step === "rule") return "Choose a foul by rule number";
+  if (step === "recipient") return `Choose ${inPlayoffs ? "an Alliance" : "a team"} for ${foul.code}`;
+  if (step === "detail") return `${card === "yellow" ? "Yellow" : "Red"} card announcement`;
+  return `${foul?.code}: ${foul?.name}`;
+}
+
+function getFoulData(ftcMode, firstGlobalMode) {
+  if (firstGlobalMode) return commonFoulsFirstGlobal;
+  return ftcMode ? commonFoulsFTC : commonFouls;
+}
+
+function FoulDialogHeading({ step, inPlayoffs, card, foul }) {
+  return (
+    <div className={step === "detail" ? "w-100 text-center foulAnnouncementHeading" : undefined}>
+      <b id="foul-dialog-title">
+        {getDialogTitle(step, inPlayoffs, card, foul)}
+      </b>
+    </div>
+  );
+}
+
+function FoulDialogFooter({ step, foul, foulFirst, effectiveColor, handleClose, setStep, setFoul, setCard, setRecipient }) {
+  function goBack() {
+    if (step === "foulDetails") {
+      setStep("detail");
+      return;
+    }
+    setRecipient(null);
+    if (step === "detail") setStep("recipient");
+    else if (step === "recipient" && foulFirst) {
+      setCard(null);
+      setStep("yellowCard");
+    }
+    else {
+      setFoul(null);
+      setStep(step === "recipient" ? "rule" : "card");
+    }
+  }
+
+  return (
+    <ModalFooter>
+      {step && step !== "card" && step !== "yellowCard" &&
+        !(step === "recipient" && foulFirst && foul?.card === "red") && (
+        <Button variant="secondary" onClick={goBack}>Back</Button>
+      )}
+      {step === "detail" && (
+        <Button variant="info" onClick={() => setStep("foulDetails")}>Foul Details</Button>
+      )}
+      <Button
+        variant={effectiveColor === "yellow" ? "warning" : "danger"}
+        onClick={handleClose}
+        id="closeFoul"
+      >
+        {step && step !== "detail" && step !== "foulDetails" ? "Cancel" : `Close ${foul?.code}`}
+      </Button>
+    </ModalFooter>
+  );
+}
+
+function FoulButtons({
+  currentYear,
+  ftcMode = null,
+  matchDetails,
+  displayOrder = getPlayByPlayDisplayOrder(ftcMode, false),
+  remapNumberToString = (number) => number,
+  renderAnnouncementActions,
+}) {
   const [showFoul, setShowFoul] = useState(false);
   const [foul, setFoul] = useState(null);
+  const [step, setStep] = useState(null);
+  const [card, setCard] = useState(null);
+  const [recipient, setRecipient] = useState(null);
+  const [foulFirst, setFoulFirst] = useState(false);
   const { disableScope, enableScope } = useHotkeysContext();
 
   const firstGlobalMode = isFirstGlobalMode(ftcMode);
-  const foulData = firstGlobalMode
-    ? commonFoulsFirstGlobal
-    : ftcMode
-    ? commonFoulsFTC
-    : commonFouls;
+  const foulData = getFoulData(ftcMode, firstGlobalMode);
 
-  const handleShow = (foul) => {
-    setShowFoul(true);
-    setFoul(foul);
+  useEffect(() => {
+    if (!showFoul) return;
     disableScope("matchNavigation");
     disableScope("tabNavigation");
     enableScope("foulDialog");
+    return () => {
+      enableScope("matchNavigation");
+      enableScope("tabNavigation");
+      disableScope("foulDialog");
+    };
+  }, [showFoul, disableScope, enableScope]);
+
+  const handleShow = (foul) => {
+    const isCardFoul = foul.card === "yellow" || foul.card === "red";
+    setFoulFirst(isCardFoul);
+    setStep(foul.card === "yellow" ? "yellowCard" : foul.card === "red" ? "recipient" : null);
+    setCard(foul.card === "red" ? "red" : null);
+    setRecipient(null);
+    setShowFoul(true);
+    setFoul(foul);
   };
 
   const handleClose = () => {
     setShowFoul(false);
-    enableScope("matchNavigation");
-    enableScope("tabNavigation");
-    disableScope("foulDialog");
   };
 
-  useHotkeys("enter", () => document.getElementById("closeFoul").click(), {
+  useHotkeys("enter", handleClose, {
     scopes: "foulDialog",
   });
 
-  const fullScreen = foul?.code === "LOOKUP" ? true : "";
+  const fullScreen = foul?.code === "LOOKUP";
+  const inPlayoffs = ["playoff", "finals"].includes(
+    matchDetails?.tournamentLevel?.toLowerCase()
+  );
+  const effectiveColor = step === "foulDetails" ? foul?.card
+    : card === "secondYellow" ? "red" : card || foul?.card;
+
+  const announceFoul = () => {
+    setFoul(null);
+    setFoulFirst(false);
+    setCard(null);
+    setRecipient(null);
+    setStep("card");
+    setShowFoul(true);
+  };
 
   return (
     <>
+      {renderAnnouncementActions?.(announceFoul)}
       <ButtonToolbar
         style={{
           alignContent: "center",
@@ -57,60 +309,14 @@ function FoulButtons({ currentYear, ftcMode = null }) {
           marginTop: "10px",
         }}
       >
-        {_.filter(
-          _.sortBy(foulData, ["card", "code", "rp"]),
-          (foul) => {
-            return foul.card === "red" || foul.card === "yellow";
-          }
-        ).map((foul) => {
-          return (
-            <Button
-              onClick={() => handleShow(foul)}
-              className={"foulButtons"}
-              variant={
-                foul?.card === "yellow"
-                  ? "warning"
-                  : foul?.card === "red"
-                  ? "danger"
-                  : ""
-              }
-              key={foul.code}
-            >
-              {foul?.rp ? (
-                <>
-                  <b>RP</b>{" "}
-                </>
-              ) : (
-                ""
-              )}
-              {foul.code}
-            </Button>
-          );
-        })}
-        {_.filter(
-          _.sortBy(foulData, ["card", "code", "rp"]),
-          (foul) => {
-            return foul.card !== "red" && foul.card !== "yellow";
-          }
-        ).map((foul) => {
-          return (
-            <Button
-              onClick={() => handleShow(foul)}
-              className={"foulButtons"}
-              variant={"info"}
-              key={foul.code}
-            >
-              {foul?.rp ? (
-                <>
-                  <b>RP</b>{" "}
-                </>
-              ) : (
-                ""
-              )}
-              {foul.code}
-            </Button>
-          );
-        })}
+        <Button
+          className="foulButtons"
+          size="lg"
+          onClick={announceFoul}
+        >
+          Announce Card
+        </Button>
+        <FoulList foulData={foulData} handleShow={handleShow} />
 
         {!firstGlobalMode && (
           <Button
@@ -151,31 +357,44 @@ function FoulButtons({ currentYear, ftcMode = null }) {
         show={showFoul}
         onHide={handleClose}
         fullscreen={fullScreen}
+        size={step && step !== "foulDetails" ? "lg" : undefined}
+        aria-labelledby="foul-dialog-title"
       >
         <ModalHeader
           className={
-            foul?.card === "red" ? "btn btn-danger" : "btn btn-warning"
+            effectiveColor === "red" ? "btn btn-danger" : "btn btn-warning"
           }
         >
-          <b>
-            {foul?.code}: {foul?.name}
-          </b>
+          <FoulDialogHeading step={step} inPlayoffs={inPlayoffs} card={card} foul={foul} />
         </ModalHeader>
         <ModalBody>
-          <h5>{foul?.text}</h5>
-          <p>
-            <i>Violation: {foul?.violation}</i>
-          </p>
+          <FoulDialogBody
+            step={step}
+            card={card}
+            foul={foul}
+            foulData={foulData}
+            inPlayoffs={inPlayoffs}
+            recipient={recipient}
+            matchDetails={matchDetails}
+            displayOrder={displayOrder}
+            remapNumberToString={remapNumberToString}
+            setCard={setCard}
+            setStep={setStep}
+            setFoul={setFoul}
+            setRecipient={setRecipient}
+          />
         </ModalBody>
-        <ModalFooter>
-          <Button
-            variant={foul?.card === "yellow" ? "warning" : "danger"}
-            onClick={handleClose}
-            id={"closeFoul"}
-          >
-            Close {foul?.code}
-          </Button>
-        </ModalFooter>
+        <FoulDialogFooter
+          step={step}
+          foul={foul}
+          foulFirst={foulFirst}
+          effectiveColor={effectiveColor}
+          handleClose={handleClose}
+          setStep={setStep}
+          setFoul={setFoul}
+          setCard={setCard}
+          setRecipient={setRecipient}
+        />
       </Modal>
     </>
   );

@@ -287,7 +287,7 @@ export const commonFouls = [
   {
     year: 3000,
     code: "G211",
-    name: "Egregious or exceptional violations",
+    name: "Egregious or exceptional violations.",
     level: null,
     card: "yellow",
     rp: null,

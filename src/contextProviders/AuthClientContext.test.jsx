@@ -1,10 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthClient } from "./AuthClientContext";
+import { toast } from "react-toastify";
+
+vi.mock("react-toastify", () => ({ toast: { error: vi.fn() } }));
 
 describe("AuthClient request compatibility", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    vi.clearAllMocks();
   });
 
   it("loads event teams without AbortSignal.any or AbortSignal.timeout", async () => {
@@ -78,5 +83,44 @@ describe("AuthClient request compatibility", () => {
     ]);
     expect(fetch).toHaveBeenCalledOnce();
     expect(client._inflight.size).toBe(0);
+  });
+
+  it.each(["quick-stats", "events"])("suppresses only the FTCScout %s 403 toast and preserves the failed response", async (resource) => {
+    const response = new Response(JSON.stringify({ error: "Upstream access denied" }), {
+      status: 403, statusText: "Forbidden",
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const client = new AuthClient(null, vi.fn());
+    const path = `2026/ftcscout/${resource}/28689`;
+
+    const result = await client.getNoAuth(path, "https://api.gatool.org/ftc/v2/");
+
+    expect(result.status).toBe(403);
+    expect(result.ok).toBe(false);
+    await expect(result.json()).resolves.toEqual({ error: "Upstream access denied" });
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(warning).toHaveBeenCalledWith(
+      "FTCScout request forbidden; suppressing error toast:", path
+    );
+    expect(client.operationsInProgress).toBe(0);
+    expect(client._inflight.size).toBe(0);
+  });
+
+  it.each([
+    ["2026/highscores", 403],
+    ["2026/statbotics/quick-stats/254", 403],
+    ["2026/not-ftcscout/quick-stats/28689", 403],
+    ["2026/ftcscout/quick-stats/28689", 401],
+    ["2026/ftcscout/quick-stats/28689", 429],
+    ["2026/ftcscout/quick-stats/28689", 503],
+  ])("still shows error toasts for %s with status %s", async (path, status) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status })));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const client = new AuthClient(null, vi.fn());
+
+    await expect(client.getNoAuth(path)).rejects.toThrow();
+
+    expect(toast.error).toHaveBeenCalledOnce();
   });
 });
