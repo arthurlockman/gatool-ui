@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen, within, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HotkeysProvider } from "react-hotkeys-hook";
 import FoulButtons from "./FoulButtons";
@@ -20,6 +20,25 @@ const ftcOnlineMode = { value: "FTCOnline", label: "FTC Online" };
 const firstGlobalMode = { value: "FIRSTGlobal", label: "FIRST Global" };
 
 describe("FoulButtons", () => {
+	it("preserves dialog content during closing and resets it when reopened", async () => {
+		const user = userEvent.setup();
+		renderFoulButtons({ ftcMode: ftcOnlineMode });
+		await user.click(screen.getByRole("button", { name: "Announce Card" }));
+		await user.click(screen.getByRole("button", { name: "Yellow Card", exact: true }));
+		const dialog = screen.getByRole("dialog");
+
+		fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+		expect(dialog).toHaveTextContent("Choose a foul by rule number");
+		expect(dialog).not.toHaveTextContent("undefined");
+		expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+		await waitFor(() => expect(dialog).not.toBeInTheDocument());
+
+		await user.click(screen.getByRole("button", { name: "Announce Card" }));
+		expect(screen.getByRole("dialog")).toHaveTextContent("Choose a card");
+		expect(screen.getByRole("button", { name: "Yellow Card", exact: true })).toBeInTheDocument();
+	});
+
 	it.each([
 		[frcMode, commonFouls, "G211"],
 		[ftcOnlineMode, commonFoulsFTC, "G202"],
