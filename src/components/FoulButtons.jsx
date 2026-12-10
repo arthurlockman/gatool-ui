@@ -23,7 +23,7 @@ function violationText(node) {
 }
 
 function FoulDialogBody({
-  step, card, foul, foulData, inPlayoffs, matchDetails, displayOrder,
+  step, card, foul, foulData, inPlayoffs, recipient, matchDetails, displayOrder,
   remapNumberToString, setCard, setStep, setFoul, setRecipient,
 }) {
   if (step === "card") {
@@ -92,6 +92,15 @@ function FoulDialogBody({
     );
   }
 
+  if (step === "detail") {
+    return (
+      <div className="foulAnnouncementBody text-center">
+        <p><i>Announce match score results first. Then read this script to the audience TWICE.</i></p>
+        <p><b>{getAnnouncement(inPlayoffs, recipient, card, foul)}</b></p>
+      </div>
+    );
+  }
+
   return (
     <>
       <h5>{foul?.text}</h5>
@@ -152,11 +161,7 @@ function FoulList({ foulData, handleShow }) {
   ));
 }
 
-function getDialogTitle(step, inPlayoffs, recipient, card, foul) {
-  if (step === "card") return "Choose a card";
-  if (step === "rule") return "Choose a foul by rule number";
-  if (step === "recipient") return `Choose ${inPlayoffs ? "an alliance" : "a team"}`;
-  if (!recipient || !foul) return `${foul?.code}: ${foul?.name}`;
+function getAnnouncement(inPlayoffs, recipient, card, foul) {
   const subject = inPlayoffs ? `The ${recipient} Alliance` : `Team ${recipient}`;
   const description = card === "secondYellow"
     ? "a second Yellow card, escalating to a Red card,"
@@ -164,9 +169,60 @@ function getDialogTitle(step, inPlayoffs, recipient, card, foul) {
   return `${subject} is receiving ${description} for ${foul.code} – ${foul.name}`;
 }
 
+function getDialogTitle(step, inPlayoffs, card, foul) {
+  if (step === "card") return "Choose a card";
+  if (step === "rule") return "Choose a foul by rule number";
+  if (step === "recipient") return `Choose ${inPlayoffs ? "an Alliance" : "a team"} for ${foul.code}`;
+  if (step === "detail") return `${card === "yellow" ? "Yellow" : "Red"} card announcement`;
+  return `${foul?.code}: ${foul?.name}`;
+}
+
 function getFoulData(ftcMode, firstGlobalMode) {
   if (firstGlobalMode) return commonFoulsFirstGlobal;
   return ftcMode ? commonFoulsFTC : commonFouls;
+}
+
+function FoulDialogHeading({ step, inPlayoffs, card, foul }) {
+  return (
+    <div className={step === "detail" ? "w-100 text-center foulAnnouncementHeading" : undefined}>
+      <b id="foul-dialog-title">
+        {getDialogTitle(step, inPlayoffs, card, foul)}
+      </b>
+    </div>
+  );
+}
+
+function FoulDialogFooter({ step, foul, effectiveColor, handleClose, setStep, setFoul, setRecipient }) {
+  function goBack() {
+    if (step === "foulDetails") {
+      setStep("detail");
+      return;
+    }
+    setRecipient(null);
+    if (step === "detail") setStep("recipient");
+    else {
+      setFoul(null);
+      setStep(step === "recipient" ? "rule" : "card");
+    }
+  }
+
+  return (
+    <ModalFooter>
+      {step && step !== "card" && (
+        <Button variant="secondary" onClick={goBack}>Back</Button>
+      )}
+      {step === "detail" && (
+        <Button variant="info" onClick={() => setStep("foulDetails")}>Foul Details</Button>
+      )}
+      <Button
+        variant={effectiveColor === "yellow" ? "warning" : "danger"}
+        onClick={handleClose}
+        id="closeFoul"
+      >
+        {step && step !== "detail" && step !== "foulDetails" ? "Cancel" : `Close ${foul?.code}`}
+      </Button>
+    </ModalFooter>
+  );
 }
 
 function FoulButtons({
@@ -222,7 +278,8 @@ function FoulButtons({
   const inPlayoffs = ["playoff", "finals"].includes(
     matchDetails?.tournamentLevel?.toLowerCase()
   );
-  const effectiveColor = card === "secondYellow" ? "red" : card || foul?.card;
+  const effectiveColor = step === "foulDetails" ? foul?.card
+    : card === "secondYellow" ? "red" : card || foul?.card;
 
   return (
     <>
@@ -288,7 +345,7 @@ function FoulButtons({
         show={showFoul}
         onHide={handleClose}
         fullscreen={fullScreen}
-        size={step ? "lg" : undefined}
+        size={step && step !== "foulDetails" ? "lg" : undefined}
         aria-labelledby="foul-dialog-title"
       >
         <ModalHeader
@@ -296,9 +353,7 @@ function FoulButtons({
             effectiveColor === "red" ? "btn btn-danger" : "btn btn-warning"
           }
         >
-          <b id="foul-dialog-title">
-            {getDialogTitle(step, inPlayoffs, recipient, card, foul)}
-          </b>
+          <FoulDialogHeading step={step} inPlayoffs={inPlayoffs} card={card} foul={foul} />
         </ModalHeader>
         <ModalBody>
           <FoulDialogBody
@@ -307,6 +362,7 @@ function FoulButtons({
             foul={foul}
             foulData={foulData}
             inPlayoffs={inPlayoffs}
+            recipient={recipient}
             matchDetails={matchDetails}
             displayOrder={displayOrder}
             remapNumberToString={remapNumberToString}
@@ -316,25 +372,15 @@ function FoulButtons({
             setRecipient={setRecipient}
           />
         </ModalBody>
-        <ModalFooter>
-          {step && step !== "card" && (
-            <Button variant="secondary" onClick={() => {
-              setRecipient(null);
-              if (step === "detail") setStep("recipient");
-              else {
-                setFoul(null);
-                setStep(step === "recipient" ? "rule" : "card");
-              }
-            }}>Back</Button>
-          )}
-          <Button
-            variant={effectiveColor === "yellow" ? "warning" : "danger"}
-            onClick={handleClose}
-            id={"closeFoul"}
-          >
-            {step && step !== "detail" ? "Cancel" : `Close ${foul?.code}`}
-          </Button>
-        </ModalFooter>
+        <FoulDialogFooter
+          step={step}
+          foul={foul}
+          effectiveColor={effectiveColor}
+          handleClose={handleClose}
+          setStep={setStep}
+          setFoul={setFoul}
+          setRecipient={setRecipient}
+        />
       </Modal>
     </>
   );
