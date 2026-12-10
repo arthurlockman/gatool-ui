@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HotkeysProvider } from "react-hotkeys-hook";
 import FoulButtons from "./FoulButtons";
@@ -20,6 +20,117 @@ const ftcOnlineMode = { value: "FTCOnline", label: "FTC Online" };
 const firstGlobalMode = { value: "FIRSTGlobal", label: "FIRST Global" };
 
 describe("FoulButtons", () => {
+	it.each([
+		[frcMode, commonFouls, "G211"],
+		[ftcOnlineMode, commonFoulsFTC, "G202"],
+		[firstGlobalMode, commonFoulsFirstGlobal, "M01"],
+	])("includes dual-color rules in either picker for %j", async (ftcMode, data, dualCode) => {
+		const user = userEvent.setup();
+		renderFoulButtons({ ftcMode });
+		await user.click(screen.getByRole("button", { name: "Announce Foul" }));
+		for (const label of ["Yellow Card", "Second Yellow Card", "Red Card"]) {
+			await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: label, exact: true }));
+			const dialog = within(screen.getByRole("dialog"));
+			expect(dialog.getByRole("button", { name: dualCode, exact: true })).toBeInTheDocument();
+			if (ftcMode === firstGlobalMode && label === "Red Card") {
+				expect(dialog.queryByRole("button", { name: "M16", exact: true })).not.toBeInTheDocument();
+			}
+			const excluded = data.find((rule) => rule.card === (label === "Red Card" ? "yellow" : "red") &&
+				!JSON.stringify(rule.violation).includes(label === "Red Card" ? "RED" : "YELLOW"));
+			if (excluded) {
+				expect(dialog.queryByRole("button", { name: excluded.code, exact: true })).not.toBeInTheDocument();
+			}
+			for (const rule of data.filter((rule) => !["yellow", "red"].includes(rule.card))) {
+				expect(dialog.queryByRole("button", { name: rule.code, exact: true })).not.toBeInTheDocument();
+			}
+			await user.click(dialog.getByRole("button", { name: "Back" }));
+		}
+	});
+
+	it.each([
+		["Yellow Card", "a Yellow card"],
+		["Second Yellow Card", "a second Yellow card, escalating to a Red card,"],
+		["Red Card", "a Red card"],
+	])("announces %s for a scheduled qualification team", async (label, wording) => {
+		const user = userEvent.setup();
+		const matchDetails = {
+			tournamentLevel: "Qualification",
+			teams: [
+				{ station: "Red1", teamNumber: 101 },
+				{ station: "Red2", teamNumber: 102 },
+				{ station: "Red3", teamNumber: 103 },
+				{ station: "Blue1", teamNumber: 201 },
+				{ station: "Blue2", teamNumber: 202 },
+				{ station: "Blue3", teamNumber: 203 },
+			],
+		};
+		renderFoulButtons({ matchDetails });
+		await user.click(screen.getByRole("button", { name: "Announce Foul" }));
+		await user.click(screen.getByRole("button", { name: label, exact: true }));
+		await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "G211" }));
+		const dialog = within(screen.getByRole("dialog"));
+		expect(dialog.getAllByRole("group").map((group) => group.getAttribute("aria-label"))).toEqual(["Blue Alliance", "Red Alliance"]);
+		expect(within(dialog.getByRole("group", { name: "Red Alliance" })).getAllByRole("button").map((button) => button.textContent)).toEqual(["103", "102", "101"]);
+		expect(within(dialog.getByRole("group", { name: "Blue Alliance" })).getAllByRole("button").map((button) => button.textContent)).toEqual(["201", "202", "203"]);
+		await user.click(dialog.getByRole("button", { name: "102" }));
+		const rule = commonFouls.find((rule) => rule.code === "G211");
+		expect(screen.getByText(`Team 102 is receiving ${wording} for G211 – ${rule.name}.`)).toBeInTheDocument();
+		expect(within(screen.getByRole("dialog")).getByText(/Violation:/)).toBeInTheDocument();
+		await user.click(screen.getByRole("button", { name: "Close G211" }));
+		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+		await user.click(screen.getByRole("button", { name: "Announce Foul" }));
+		expect(screen.getByText("Choose a card")).toBeInTheDocument();
+	});
+
+	it.each([
+		["Playoff", "Yellow Card", "a Yellow card"],
+		["Finals", "Second Yellow Card", "a second Yellow card, escalating to a Red card,"],
+		["Playoff", "Red Card", "a Red card"],
+	])("announces an alliance card in %s", async (tournamentLevel, label, wording) => {
+		const user = userEvent.setup();
+		renderFoulButtons({ matchDetails: { tournamentLevel, teams: [{ station: "Red1", teamNumber: 101 }] } });
+		await user.click(screen.getByRole("button", { name: "Announce Foul" }));
+		await user.click(screen.getByRole("button", { name: label, exact: true }));
+		await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "G211" }));
+		const dialog = within(screen.getByRole("dialog"));
+		expect(dialog.queryByRole("button", { name: "101" })).not.toBeInTheDocument();
+		await user.click(dialog.getByRole("button", { name: "Red Alliance" }));
+		const rule = commonFouls.find((rule) => rule.code === "G211");
+		expect(screen.getByText(`The Red Alliance is receiving ${wording} for G211 – ${rule.name}.`)).toBeInTheDocument();
+	});
+
+	it("uses swapped FTC station order and FIRST Global team labels", async () => {
+		const user = userEvent.setup();
+		renderFoulButtons({
+			ftcMode: firstGlobalMode,
+			matchDetails: {
+				tournamentLevel: "Qualification",
+				teams: [{ station: "Red1", teamNumber: 1 }, { station: "Red2", teamNumber: 2 }, { station: "Blue1", teamNumber: 3 }],
+			},
+			displayOrder: ["Red2", "Blue1", "Red1", "Blue2", "Red3", "Blue3"],
+			remapNumberToString: (number) => `Country ${number}`,
+		});
+		await user.click(screen.getByRole("button", { name: "Announce Foul" }));
+		await user.click(screen.getByRole("button", { name: "Yellow Card", exact: true }));
+		await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "M01" }));
+		const dialog = within(screen.getByRole("dialog"));
+		expect(dialog.getAllByRole("group").map((group) => group.getAttribute("aria-label"))).toEqual(["Red Alliance", "Blue Alliance"]);
+		expect(within(dialog.getByRole("group", { name: "Red Alliance" })).getAllByRole("button").map((button) => button.textContent)).toEqual(["Country 2", "Country 1"]);
+		await user.click(dialog.getByRole("button", { name: "Country 2" }));
+		expect(screen.getByText(/Team Country 2 is receiving a Yellow card/)).toBeInTheDocument();
+	});
+
+	it("does not permit a recipient when match teams are unavailable, and supports cancellation", async () => {
+		const user = userEvent.setup();
+		renderFoulButtons();
+		await user.click(screen.getByRole("button", { name: "Announce Foul" }));
+		await user.click(screen.getByRole("button", { name: "Yellow Card", exact: true }));
+		await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "G211" }));
+		expect(screen.getByRole("alert")).toHaveTextContent("No teams are available for this match.");
+		await user.click(screen.getByRole("button", { name: "Cancel" }));
+		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+	});
+
 	it("renders one button per cardable foul in FRC mode and includes the Lookup Foul button", () => {
 		renderFoulButtons({ ftcMode: frcMode });
 
