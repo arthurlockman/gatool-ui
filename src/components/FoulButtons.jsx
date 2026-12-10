@@ -276,11 +276,6 @@ function FoulButtons({
 
   const handleClose = () => {
     setShowFoul(false);
-    setStep(null);
-    setCard(null);
-    setRecipient(null);
-    setFoul(null);
-    setFoulFirst(false);
   };
 
   useHotkeys("enter", handleClose, {
