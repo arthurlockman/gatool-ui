@@ -26,21 +26,24 @@ function FoulDialogBody({
   step, card, foul, foulData, inPlayoffs, recipient, matchDetails, displayOrder,
   remapNumberToString, setCard, setStep, setFoul, setRecipient,
 }) {
-  if (step === "card") {
+  if (step === "card" || step === "yellowCard") {
     return (
       <div className="foulCardChoices">
-        {[
+        {(step === "yellowCard" ? [
+          ["yellow", "Yellow Card"],
+          ["secondYellow", "Second Yellow Card"],
+        ] : [
           ["yellow", "Yellow Card"],
           ["secondYellow", "Second Yellow Card"],
           ["red", "Red Card"],
-        ].map(([value, label]) => (
+        ]).map(([value, label]) => (
           <Button
             key={value}
             variant={value === "red" ? "danger" : "warning"}
             size="lg"
             onClick={() => {
               setCard(value);
-              setStep("rule");
+              setStep(step === "yellowCard" ? "recipient" : "rule");
             }}
           >{label}</Button>
         ))}
@@ -170,7 +173,7 @@ function getAnnouncement(inPlayoffs, recipient, card, foul) {
 }
 
 function getDialogTitle(step, inPlayoffs, card, foul) {
-  if (step === "card") return "Choose a card";
+  if (step === "card" || step === "yellowCard") return "Choose a card";
   if (step === "rule") return "Choose a foul by rule number";
   if (step === "recipient") return `Choose ${inPlayoffs ? "an Alliance" : "a team"} for ${foul.code}`;
   if (step === "detail") return `${card === "yellow" ? "Yellow" : "Red"} card announcement`;
@@ -192,7 +195,7 @@ function FoulDialogHeading({ step, inPlayoffs, card, foul }) {
   );
 }
 
-function FoulDialogFooter({ step, foul, effectiveColor, handleClose, setStep, setFoul, setRecipient }) {
+function FoulDialogFooter({ step, foul, foulFirst, effectiveColor, handleClose, setStep, setFoul, setCard, setRecipient }) {
   function goBack() {
     if (step === "foulDetails") {
       setStep("detail");
@@ -200,6 +203,10 @@ function FoulDialogFooter({ step, foul, effectiveColor, handleClose, setStep, se
     }
     setRecipient(null);
     if (step === "detail") setStep("recipient");
+    else if (step === "recipient" && foulFirst) {
+      setCard(null);
+      setStep("yellowCard");
+    }
     else {
       setFoul(null);
       setStep(step === "recipient" ? "rule" : "card");
@@ -208,7 +215,8 @@ function FoulDialogFooter({ step, foul, effectiveColor, handleClose, setStep, se
 
   return (
     <ModalFooter>
-      {step && step !== "card" && (
+      {step && step !== "card" && step !== "yellowCard" &&
+        !(step === "recipient" && foulFirst && foul?.card === "red") && (
         <Button variant="secondary" onClick={goBack}>Back</Button>
       )}
       {step === "detail" && (
@@ -231,12 +239,14 @@ function FoulButtons({
   matchDetails,
   displayOrder = getPlayByPlayDisplayOrder(ftcMode, false),
   remapNumberToString = (number) => number,
+  renderAnnouncementActions,
 }) {
   const [showFoul, setShowFoul] = useState(false);
   const [foul, setFoul] = useState(null);
   const [step, setStep] = useState(null);
   const [card, setCard] = useState(null);
   const [recipient, setRecipient] = useState(null);
+  const [foulFirst, setFoulFirst] = useState(false);
   const { disableScope, enableScope } = useHotkeysContext();
 
   const firstGlobalMode = isFirstGlobalMode(ftcMode);
@@ -255,8 +265,10 @@ function FoulButtons({
   }, [showFoul, disableScope, enableScope]);
 
   const handleShow = (foul) => {
-    setStep(null);
-    setCard(null);
+    const isCardFoul = foul.card === "yellow" || foul.card === "red";
+    setFoulFirst(isCardFoul);
+    setStep(foul.card === "yellow" ? "yellowCard" : foul.card === "red" ? "recipient" : null);
+    setCard(foul.card === "red" ? "red" : null);
     setRecipient(null);
     setShowFoul(true);
     setFoul(foul);
@@ -268,6 +280,7 @@ function FoulButtons({
     setCard(null);
     setRecipient(null);
     setFoul(null);
+    setFoulFirst(false);
   };
 
   useHotkeys("enter", handleClose, {
@@ -281,8 +294,18 @@ function FoulButtons({
   const effectiveColor = step === "foulDetails" ? foul?.card
     : card === "secondYellow" ? "red" : card || foul?.card;
 
+  const announceFoul = () => {
+    setFoul(null);
+    setFoulFirst(false);
+    setCard(null);
+    setRecipient(null);
+    setStep("card");
+    setShowFoul(true);
+  };
+
   return (
     <>
+      {renderAnnouncementActions?.(announceFoul)}
       <ButtonToolbar
         style={{
           alignContent: "center",
@@ -294,15 +317,9 @@ function FoulButtons({
         <Button
           className="foulButtons"
           size="lg"
-          onClick={() => {
-            setFoul(null);
-            setCard(null);
-            setRecipient(null);
-            setStep("card");
-            setShowFoul(true);
-          }}
+          onClick={announceFoul}
         >
-          Announce Foul
+          Announce Card
         </Button>
         <FoulList foulData={foulData} handleShow={handleShow} />
 
@@ -375,10 +392,12 @@ function FoulButtons({
         <FoulDialogFooter
           step={step}
           foul={foul}
+          foulFirst={foulFirst}
           effectiveColor={effectiveColor}
           handleClose={handleClose}
           setStep={setStep}
           setFoul={setFoul}
+          setCard={setCard}
           setRecipient={setRecipient}
         />
       </Modal>
