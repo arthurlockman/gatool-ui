@@ -2,6 +2,7 @@ import _ from "lodash";
 import useWindowDimensions from "hooks/UseWindowDimensions";
 import { useSettings } from "../contexts/SettingsContext";
 import { getFirstGlobalFlagUrl } from "../utils/countryFlag";
+import { ArrowUp } from "react-bootstrap-icons";
 
 import TeamNumber from "./TeamNumber";
 
@@ -60,20 +61,38 @@ function PlayByPlay({ station, team, inPlayoffs, selectedEvent, adHocMode, playo
                                     <tbody>
                                         <tr>
                                             <td className={"wltCol"} style={team?.rankStyle}>Rank {team?.rank}<br />AV RP {team?.sortOrder1}</td><td className={"wltCol"}>Qual Avg<br />{Math.floor(team?.qualAverage*100)/100}</td><td className={"wltCol"}>W-L-T<br />{team?.wins}-{team?.losses}-{team?.ties}</td>{!firstGlobalMode && <td className={"wltCol"}>{ftcMode?'OPA':'EPA'}<br />{team?.epa?.epa?.total_points?.mean>=0 ? team?.epa?.epa?.total_points?.mean : "TBD"}</td>}{!firstGlobalMode && <td className={"wltCol"}>Season<br />{team?.epa?.record?.wins>=0 ? `${team?.epa?.record?.wins}-${team?.epa?.record?.losses}-${team?.epa?.record?.ties}` : `TBD`}</td>}
-                                            {team?.showRankThreshold && <td className={"wltCol"} title="Points needed to increase this team's pre-match average. A higher average does not guarantee a higher rank.">{firstGlobalMode ? "Score needed" : "RP needed"}<br />{team?.rankThreshold ?? "N/A"}</td>}
+                                            {team?.showRankThreshold && firstGlobalMode && <td className={"wltCol"} title="Score needed to increase the FIRST Global match-score average.">
+                                                Score needed<br />{team?.rankThreshold?.needed ?? "N/A"}
+                                            </td>}
+                                            {team?.showRankThreshold && !firstGlobalMode && <td className={"wltCol"} title="RP needed to exceed the next higher team's match-adjusted RP total.">
+                                                <span className="d-flex flex-column align-items-center">
+                                                    <strong>RP</strong>
+                                                    <span>Total: {team?.rankThreshold?.total ?? "N/A"}</span>
+                                                    <span><ArrowUp aria-hidden="true" />: {team?.rankThreshold?.needed ?? "N/A"}</span>
+                                                </span>
+                                            </td>}
                                         </tr>
                                         <tr><td colSpan={statsColumnCount}>Team high score: {team?.highScore?.score} in {team?.highScore?.description.replace(" ", " ")}</td>
                                         </tr>
                                     </tbody>
                                 </table>
                             </div>}
-                        {!team?.rank && team?.showRankThreshold && team?.rankThreshold != null &&
+                        {!team?.rank && team?.showRankThreshold &&
                             (_.isNull(showQualsStatsQuals) || showQualsStatsQuals) &&
                             <div className={"playByPlayWinLossTie text-center"}>
                                 <table className={"wltTable"}><tbody><tr>
-                                    <td className={"wltCol"} title="Points needed to increase this team's pre-match average. A higher average does not guarantee a higher rank.">
-                                        {firstGlobalMode ? "Score needed" : "RP needed"}<br />{team.rankThreshold}
+                                    {firstGlobalMode
+                                        ? <td className={"wltCol"} title="Score needed to increase the FIRST Global match-score average.">
+                                            Score needed<br />{team?.rankThreshold?.needed ?? "N/A"}
+                                        </td>
+                                        : <td className={"wltCol"} title="RP needed to exceed the next higher team's match-adjusted RP total.">
+                                            <span className="d-flex flex-column align-items-center">
+                                                <strong>RP</strong>
+                                                <span>Total: {team?.rankThreshold?.total ?? "N/A"}</span>
+                                                <span><ArrowUp aria-hidden="true" />: {team?.rankThreshold?.needed ?? "N/A"}</span>
+                                            </span>
                                     </td>
+                                    }
                                 </tr></tbody></table>
                             </div>}
 
