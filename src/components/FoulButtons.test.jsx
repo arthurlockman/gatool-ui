@@ -74,7 +74,7 @@ describe("FoulButtons", () => {
 		expect(within(dialog.getByRole("group", { name: "Blue Alliance" })).getAllByRole("button").map((button) => button.textContent)).toEqual(["201", "202", "203"]);
 		await user.click(dialog.getByRole("button", { name: "102" }));
 		const rule = commonFouls.find((rule) => rule.code === "G211");
-		expect(screen.getByText(`Team 102 is receiving ${wording} for G211 – ${rule.name}.`)).toBeInTheDocument();
+		expect(screen.getByText(`Team 102 is receiving ${wording} for G211 – ${rule.name}`)).toBeInTheDocument();
 		expect(within(screen.getByRole("dialog")).getByText(/Violation:/)).toBeInTheDocument();
 		await user.click(screen.getByRole("button", { name: "Close G211" }));
 		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -96,7 +96,7 @@ describe("FoulButtons", () => {
 		expect(dialog.queryByRole("button", { name: "101" })).not.toBeInTheDocument();
 		await user.click(dialog.getByRole("button", { name: "Red Alliance" }));
 		const rule = commonFouls.find((rule) => rule.code === "G211");
-		expect(screen.getByText(`The Red Alliance is receiving ${wording} for G211 – ${rule.name}.`)).toBeInTheDocument();
+		expect(screen.getByText(`The Red Alliance is receiving ${wording} for G211 – ${rule.name}`)).toBeInTheDocument();
 	});
 
 	it("uses swapped FTC station order and FIRST Global team labels", async () => {
