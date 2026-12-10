@@ -10,11 +10,6 @@ function roundedAverage(total, count) {
   return count ? Math.floor((200 * total + count) / (2 * count)) : 0;
 }
 
-function neededForAverage(total, count) {
-  const target = roundedAverage(total, count);
-  return Math.max(0, Math.ceil(((2 * target + 1) * (count + 1) - 200 * total) / 200));
-}
-
 function ftcRankingPoints(match, alliance) {
   const red = number(match.scoreRedFinal);
   const blue = number(match.scoreBlueFinal);
@@ -88,8 +83,44 @@ function firstGlobalThreshold(scores) {
     Math.ceil(((2 * target + 1) * scores.length - 200 * countedTotal) / 200));
 }
 
+function eventStandings(context) {
+  const teamNumbers = new Set();
+  context.qualMatches.forEach(match => {
+    match.teams?.forEach(member => {
+      if (member.teamNumber && !member.surrogate) teamNumbers.add(String(member.teamNumber));
+    });
+  });
+
+  const standings = [];
+  for (const teamNumber of teamNumbers) {
+    const results = earlierResults({ teamNumber }, context);
+    if (results === null) return null;
+    const total = results.reduce((sum, rp) => sum + rp, 0);
+    standings.push({ teamNumber, total, matchesPlayed: results.length });
+  }
+
+  const maxMatchesPlayed = Math.max(0, ...standings.map(entry => entry.matchesPlayed));
+  return standings.map(entry => ({
+    ...entry,
+    comparisonTotal: entry.total + (entry.matchesPlayed
+      ? (entry.total / entry.matchesPlayed) * (maxMatchesPlayed - entry.matchesPlayed)
+      : 0),
+  }));
+}
+
+function neededToPassNextTeam(teamNumber, standings) {
+  const current = standings.find(entry => entry.teamNumber === String(teamNumber));
+  if (!current) return null;
+  const nextTotal = standings
+    .filter(entry => entry.teamNumber !== current.teamNumber &&
+      entry.comparisonTotal >= current.comparisonTotal)
+    .reduce((lowest, entry) => Math.min(lowest, entry.comparisonTotal), Infinity);
+  if (!Number.isFinite(nextTotal)) return 0;
+  return Math.max(0, Math.floor(nextTotal - current.total) + 1);
+}
+
 /**
- * Estimate the score needed to increase this team's own pre-match average.
+ * Estimate the ranking points needed to pass the next team before this match.
  * Earlier results must be posted before the match starts; for an unstarted
  * match, use posted matches with a lower qualification number.
  */
@@ -101,8 +132,19 @@ export function rankThreshold({ team, match, year, ftcMode, firstGlobalMode, dat
   const matchNumber = number(match.matchNumber);
   const start = Date.parse(match.actualStartTime);
   if (!Number.isInteger(matchNumber) || matchNumber < 1 || match.isReplay) return null;
-  const results = earlierResults(team, { match, matchNumber, start, qualMatches, ftcMode, firstGlobalMode });
-  if (results === null) return null;
-  if (firstGlobalMode) return firstGlobalThreshold(results);
-  return neededForAverage(results.reduce((sum, rp) => sum + rp, 0), results.length);
+  const context = { match, matchNumber, start, qualMatches, ftcMode, firstGlobalMode };
+  if (firstGlobalMode) {
+    const results = earlierResults(team, context);
+    if (results === null) return null;
+    return { total: results.reduce((sum, score) => sum + score, 0), needed: firstGlobalThreshold(results) };
+  }
+
+  const standings = eventStandings(context);
+  if (!standings) return null;
+  const current = standings.find(entry => entry.teamNumber === String(team.teamNumber));
+  if (!current) return null;
+  return {
+    total: current.total,
+    needed: neededToPassNextTeam(team.teamNumber, standings),
+  };
 }

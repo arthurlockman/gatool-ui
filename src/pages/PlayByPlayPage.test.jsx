@@ -21,7 +21,7 @@ vi.mock("contexts/EventActionsContext", () => ({ useEventActions: vi.fn() }));
 // tests can assert which rows are rendered without parsing CSS class names.
 vi.mock("../components/PlayByPlay", () => ({
     default: ({ station, team }) => <td data-testid={`pbp-${station}`}>{team?.teamNumber}
-        {team?.showRankThreshold && <span data-testid={`threshold-${station}`}>{team.rankThreshold ?? "N/A"}</span>}
+        {team?.showRankThreshold && <span data-testid={`threshold-${station}`}>{team.rankThreshold?.needed ?? "N/A"}</span>}
     </td>,
 }));
 vi.mock("../components/TopButtons", () => ({ default: () => <div data-testid="top-buttons" /> }));
@@ -260,13 +260,13 @@ describe("PlayByPlayPage offline scheduled matches", () => {
         });
         const props = baseProps();
         const { rerender } = render(<PlayByPlayPage {...props} />);
-        expect(screen.getByTestId("threshold-Red2")).toHaveTextContent("3");
+        expect(screen.getByTestId("threshold-Red2")).toHaveTextContent("0");
         expect(screen.getByTestId("threshold-Red1")).toHaveTextContent("1");
 
         upcoming.actualStartTime = "2026-03-01T10:10:00Z";
         upcoming.postResultTime = "2026-03-01T10:15:00Z";
         rerender(<PlayByPlayPage {...props} />);
-        expect(screen.getByTestId("threshold-Red2")).toHaveTextContent("3");
+        expect(screen.getByTestId("threshold-Red2")).toHaveTextContent("0");
     });
 
     it.each(["nested", "flat"])("preserves %s schedules when navigating and toggling ad-hoc mode", (shape) => {
