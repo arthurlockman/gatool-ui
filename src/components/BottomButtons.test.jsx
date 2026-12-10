@@ -51,17 +51,17 @@ function match(matchNumber, winner = "") {
         renderFTC({ value });
         const row = screen.getByLabelText("Match announcements");
         const buttons = within(row).getAllByRole("button");
-        expect(buttons.map((button) => button.textContent)).toEqual(["Announce Flag", "Match Replay", "Match Repost"]);
+        expect(buttons.map((button) => button.textContent)).toEqual(["Announce Card", "Match Replay", "Match Repost"]);
         for (const button of buttons) {
           expect(button.parentElement).toHaveClass("col-4");
           expect(button).toHaveClass("w-100");
         }
-        expect(screen.getAllByRole("button", { name: "Announce Flag" })).toHaveLength(2);
+        expect(screen.getAllByRole("button", { name: "Announce Card" })).toHaveLength(2);
       });
 
-      it.each([0, 1])("opens the existing card flow from Announce Flag button %s", (index) => {
+      it.each([0, 1])("opens the existing card flow from Announce Card button %s", (index) => {
         renderFTC({ value: "FTCOnline" });
-        fireEvent.click(screen.getAllByRole("button", { name: "Announce Flag" })[index]);
+        fireEvent.click(screen.getAllByRole("button", { name: "Announce Card" })[index]);
         const dialog = within(screen.getByRole("dialog"));
         expect(dialog.getByRole("button", { name: "Yellow Card", exact: true })).toBeInTheDocument();
         expect(dialog.getByRole("button", { name: "Second Yellow Card", exact: true })).toBeInTheDocument();
@@ -73,7 +73,7 @@ function match(matchNumber, winner = "") {
         renderFTC({ value: "FTCOnline" });
         const row = screen.getByLabelText("Match announcements");
         const scores = screen.getByTestId("high-scores");
-        const foul = screen.getAllByRole("button", { name: "Announce Flag" })[1];
+        const foul = screen.getAllByRole("button", { name: "Announce Card" })[1];
         expect(row.compareDocumentPosition(scores) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(scores.compareDocumentPosition(foul) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       });
@@ -89,7 +89,7 @@ function match(matchNumber, winner = "") {
       it.each([null, { value: "FIRSTGlobal" }])("omits the new row outside FTC: %j", (mode) => {
         renderFTC(mode);
         expect(screen.queryByLabelText("Match announcements")).not.toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Announce Flag" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Announce Card" })).toBeInTheDocument();
       });
     });
 

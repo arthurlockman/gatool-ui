@@ -181,7 +181,7 @@ function ReplayTiming({ timing, chooseTiming, after, setAfter, afterEntries, qua
           <Form.Label className="fw-bold" htmlFor="replay-minutes">Minutes</Form.Label>
           <Form.Control id="replay-minutes" type="number" min="1" step="1" inputMode="numeric" value={minutes} onChange={(event) => setMinutes(event.target.value)} />
           <div className="mt-2">
-            <ChoiceButtons label="Suggested minutes" options={Array.from({ length: 12 }, (_, index) => ({ value: String((index + 1) * 5), label: `${(index + 1) * 5} minutes` }))} value={minutes} onChange={chooseMinutes} />
+            <ChoiceButtons label="Suggested minutes" variant="secondary" options={Array.from({ length: 12 }, (_, index) => ({ value: String((index + 1) * 5), label: `${(index + 1) * 5} minutes` }))} value={minutes} onChange={chooseMinutes} />
           </div>
         </Form.Group>
       )}
@@ -189,18 +189,20 @@ function ReplayTiming({ timing, chooseTiming, after, setAfter, afterEntries, qua
   );
 }
 
-function ChoiceButtons({ label, options, value, onChange }) {
+function ChoiceButtons({ label, options, value, onChange, variant }) {
   const variants = ["primary", "success", "danger", "secondary"];
   return (
     <div role="group" aria-label={label}>
       <p className="mb-2 fw-bold">{label}</p>
-      <div className="d-flex flex-wrap">
+      <Row xs={Math.min(options.length, 4)} className="g-2">
         {options.map((option, index) => (
-          <Button className="me-2 mb-2 text-white" key={option.value} variant={variants[index % variants.length]} active={value === option.value} aria-pressed={value === option.value} onClick={() => onChange(option.value)}>
-            {option.label}
-          </Button>
+          <Col key={option.value} className="d-flex">
+            <Button className="w-100 text-white text-center text-wrap d-flex align-items-center justify-content-center" variant={variant ?? variants[index % variants.length]} active={value === option.value} aria-pressed={value === option.value} onClick={() => onChange(option.value)}>
+              {option.label}
+            </Button>
+          </Col>
         ))}
-      </div>
+      </Row>
     </div>
   );
 }
@@ -307,9 +309,9 @@ function AnnouncementDialog({ type, onClose, context, eventLabel }) {
         <AnnouncementContent step={step} finalStep={finalStep} type={type} phase={phase} match={match} setMatch={setMatch} choices={choices} qualCount={qualCount} picked={picked} impact={impact} chooseImpact={chooseImpact} timing={timing} chooseTiming={chooseTiming} after={after} setAfter={setAfter} afterEntries={afterEntries} pickedAfter={pickedAfter} minutes={minutes} setMinutes={setMinutes} chooseMinutes={chooseMinutes} reason={reason} chooseReason={chooseReason} scriptReady={scriptReady} eventLabel={eventLabel} fieldPending={fieldPending} />
       </Modal.Body>
       <Modal.Footer>
-        {step > 0 && <Button variant="secondary" onClick={() => setStep(step - 1)}>Back</Button>}
+        {step > 0 && <Button variant="primary" onClick={() => setStep(step - 1)}>Back</Button>}
         <Button variant="secondary" onClick={onClose}>Close</Button>
-        {step < finalStep && <Button onClick={() => setStep(step + 1)} disabled={!canContinue}>Next</Button>}
+        {step < finalStep && <Button variant="success" onClick={() => setStep(step + 1)} disabled={!canContinue}>Next</Button>}
       </Modal.Footer>
     </Modal>
   );
@@ -324,7 +326,7 @@ export default function MatchAnnouncements({ onAnnouncePenalty }) {
     <>
       <Row className="mt-3" aria-label="Match announcements">
         <Col xs={4}>
-          <Button size="lg" className="w-100 h-100" onClick={onAnnouncePenalty}>Announce Flag</Button>
+          <Button size="lg" className="w-100 h-100" onClick={onAnnouncePenalty}>Announce Card</Button>
         </Col>
         <Col xs={4}>
           <Button size="lg" className="w-100 h-100" disabled={!context.phase} onClick={() => setType("replay")}>Match Replay</Button>

@@ -75,7 +75,7 @@ describe("CheatsheetPage", () => {
     );
     expect(screen.queryByRole("button", { name: "Match Replay" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Match Repost" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Announce Flag" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Announce Card" })).not.toBeInTheDocument();
   });
 
   it("does not show match announcements in FTC offline mode", () => {

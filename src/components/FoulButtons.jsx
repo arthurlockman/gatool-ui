@@ -319,7 +319,7 @@ function FoulButtons({
           size="lg"
           onClick={announceFoul}
         >
-          Announce Flag
+          Announce Card
         </Button>
         <FoulList foulData={foulData} handleShow={handleShow} />
 

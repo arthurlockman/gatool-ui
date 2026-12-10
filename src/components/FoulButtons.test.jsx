@@ -27,7 +27,7 @@ describe("FoulButtons", () => {
 	])("includes dual-color rules in either picker for %j", async (ftcMode, data, dualCode) => {
 		const user = userEvent.setup();
 		renderFoulButtons({ ftcMode });
-		await user.click(screen.getByRole("button", { name: "Announce Flag" }));
+		await user.click(screen.getByRole("button", { name: "Announce Card" }));
 		for (const label of ["Yellow Card", "Second Yellow Card", "Red Card"]) {
 			await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: label, exact: true }));
 			const dialog = within(screen.getByRole("dialog"));
@@ -62,7 +62,7 @@ describe("FoulButtons", () => {
 	it("includes FTC field calibration cards and shows both colors for dual-card rules", async () => {
 		const user = userEvent.setup();
 		renderFoulButtons({ ftcMode: ftcOnlineMode });
-		await user.click(screen.getByRole("button", { name: "Announce Flag" }));
+		await user.click(screen.getByRole("button", { name: "Announce Card" }));
 		await user.click(screen.getByRole("button", { name: "Yellow Card", exact: true }));
 		let dialog = within(screen.getByRole("dialog"));
 		expect(dialog.getByRole("button", { name: "T405" })).toBeInTheDocument();
@@ -116,7 +116,7 @@ describe("FoulButtons", () => {
 		expect(screen.getByText(new RegExp(`^${expected} for ${code} – `))).toBeInTheDocument();
 		await user.click(screen.getByRole("button", { name: `Close ${code}` }));
 		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-		await user.click(screen.getByRole("button", { name: "Announce Flag" }));
+		await user.click(screen.getByRole("button", { name: "Announce Card" }));
 		expect(screen.getByRole("button", { name: "Red Card", exact: true })).toBeInTheDocument();
 	});
 
@@ -160,7 +160,7 @@ describe("FoulButtons", () => {
 			],
 		};
 		renderFoulButtons({ matchDetails });
-		await user.click(screen.getByRole("button", { name: "Announce Flag" }));
+		await user.click(screen.getByRole("button", { name: "Announce Card" }));
 		await user.click(screen.getByRole("button", { name: label, exact: true }));
 		await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "G211" }));
 		const dialog = within(screen.getByRole("dialog"));
@@ -187,7 +187,7 @@ describe("FoulButtons", () => {
 		expect(screen.getByText(`Team 102 is receiving ${wording} for G211 – ${rule.name}`)).toBeInTheDocument();
 		await user.click(screen.getByRole("button", { name: "Close G211" }));
 		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-		await user.click(screen.getByRole("button", { name: "Announce Flag" }));
+		await user.click(screen.getByRole("button", { name: "Announce Card" }));
 		expect(screen.getByText("Choose a card")).toBeInTheDocument();
 	});
 
@@ -198,7 +198,7 @@ describe("FoulButtons", () => {
 	])("announces an alliance card in %s", async (tournamentLevel, label, wording) => {
 		const user = userEvent.setup();
 		renderFoulButtons({ matchDetails: { tournamentLevel, teams: [{ station: "Red1", teamNumber: 101 }] } });
-		await user.click(screen.getByRole("button", { name: "Announce Flag" }));
+		await user.click(screen.getByRole("button", { name: "Announce Card" }));
 		await user.click(screen.getByRole("button", { name: label, exact: true }));
 		await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "G211" }));
 		const dialog = within(screen.getByRole("dialog"));
@@ -226,7 +226,7 @@ describe("FoulButtons", () => {
 			displayOrder: ["Red2", "Blue1", "Red1", "Blue2", "Red3", "Blue3"],
 			remapNumberToString: (number) => `Country ${number}`,
 		});
-		await user.click(screen.getByRole("button", { name: "Announce Flag" }));
+		await user.click(screen.getByRole("button", { name: "Announce Card" }));
 		await user.click(screen.getByRole("button", { name: "Yellow Card", exact: true }));
 		await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "M01" }));
 		const dialog = within(screen.getByRole("dialog"));
@@ -239,7 +239,7 @@ describe("FoulButtons", () => {
 	it("does not permit a recipient when match teams are unavailable, and supports cancellation", async () => {
 		const user = userEvent.setup();
 		renderFoulButtons();
-		await user.click(screen.getByRole("button", { name: "Announce Flag" }));
+		await user.click(screen.getByRole("button", { name: "Announce Card" }));
 		await user.click(screen.getByRole("button", { name: "Yellow Card", exact: true }));
 		await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "G211" }));
 		expect(screen.getByRole("alert")).toHaveTextContent("No teams are available for this match.");
