@@ -5,6 +5,7 @@ import { CaretLeftFill, CaretRightFill } from "react-bootstrap-icons";
 import PlayoffDetails from "../components/PlayoffDetails";
 import { useSettings } from "../contexts/SettingsContext";
 import { useEventData } from "contexts/EventDataContext";
+import { getPlayByPlayDisplayOrder } from "../utils/playByPlayDisplayOrder";
 
 
 function BottomButtons({
@@ -27,7 +28,7 @@ function BottomButtons({
   districts,
   ftcLeagues,
 }) {
-  const { showWorldAndStatsOnAnnouncePlayByPlay, highScoreMode, nonStandardPlayoffs } = useSettings();
+  const { showWorldAndStatsOnAnnouncePlayByPlay, highScoreMode, nonStandardPlayoffs, swapScreen } = useSettings();
   const { firstGlobalMode, remapNumberToString, offlinePlayoffSchedule } = useEventData();
   function formatAllianceMembers(raw) {
     if (!firstGlobalMode || !raw) return raw;
@@ -156,7 +157,14 @@ function BottomButtons({
           </>
         )}
         <Row>
-          <FoulButtons currentYear={selectedEvent?.year} ftcMode={ftcMode} />
+          <FoulButtons
+            key={`${selectedEvent?.value?.code}-${currentMatch}-${matchDetails?.tournamentLevel}-${ftcMode?.value}`}
+            currentYear={selectedEvent?.year}
+            ftcMode={ftcMode}
+            matchDetails={matchDetails}
+            displayOrder={getPlayByPlayDisplayOrder(ftcMode, swapScreen)}
+            remapNumberToString={remapNumberToString}
+          />
         </Row>
         <Row>
            <br />
