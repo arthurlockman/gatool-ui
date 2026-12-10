@@ -157,6 +157,12 @@ class AuthClient {
     const isExternalUpstream = path.includes("statbotics") || path.includes("ftcscout");
     let errorText = `Received a ${response.status} error from backend: "${response.statusText}"`;
 
+    // FTCScout's upstream access issue must not produce a toast for every team.
+    if (response.status === 403 && /(?:^|\/)ftcscout(?:\/|$)/.test(path)) {
+      console.warn("FTCScout request forbidden; suppressing error toast:", path);
+      return response;
+    }
+
     if (response.status === 503) {
       if (path.includes("/elim/alliances")) {
         return { status: 204, statusText: "No Alliances loaded" };

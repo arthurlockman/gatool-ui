@@ -5,7 +5,7 @@ export const appUpdates = [
       <ul>
         <li>All programs:</li>
         <ul>
-          <li>Added a new "Announce Foul" button to facilitate reporting fouls during matches.</li>
+          <li>Added a new "Announce Flag" button to facilitate reporting fouls during matches.</li>
         </ul>
         <li>FRC and FTC:</li>
         <ul>

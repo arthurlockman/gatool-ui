@@ -1,3 +1,6 @@
+// BIOBUZZ Competition Manual, Team Update 12, sections 10.2.2 and 10.6.1.
+// https://ftc-resources.firstinspires.org/ftc/game/cm-html/BIOBUZZ%20Competition%20Manual%20-%20TU12.htm
+// `rp` denotes a direct RP award.
 export const commonFoulsFTC = [
   {
     year: 2026,
@@ -21,13 +24,23 @@ export const commonFoulsFTC = [
   },
   {
     year: 2026,
+    code: "G203",
+    name: "Attend your assigned matches.",
+    level: null,
+    card: null,
+    rp: false,
+    text: <p>After the ROBOT passes its initial inspection, at least one DRIVE TEAM member must attend and participate in each assigned qualification MATCH.</p>,
+    violation: <>DISQUALIFIED from the current MATCH.</>,
+  },
+  {
+    year: 2026,
     code: "G204",
     name: "Do not expect to gain by doing others harm.",
     level: "major",
     card: "yellow",
     rp: false,
     text: <p>Actions clearly aimed at forcing the opponent ALLIANCE to violate a rule are not allowed. The targeted ALLIANCE is not penalized for a forced violation.</p>,
-    violation: <>MAJOR FOUL per instance. MAJOR FOUL and YELLOW CARD per MATCH if repeated.</>,
+    violation: <>MAJOR FOUL per instance. If repeated, MAJOR FOUL per instance and YELLOW CARD per MATCH. The forced ALLIANCE is not penalized.</>,
   },
   {
     year: 2026,
@@ -47,7 +60,7 @@ export const commonFoulsFTC = [
     card: "yellow",
     rp: false,
     text: <p>Items brought to the FIELD in addition to the ROBOT and OPERATOR CONSOLE must fit in the designated ALLIANCE AREA, be worn or held by DRIVE TEAM members, or be an accommodation. They may not create a safety hazard, exceed 6 ft. 6 in. above the TILES, communicate outside the ARENA, block visibility, or interfere with another ROBOT's remote sensing.</p>,
-    violation: <>MATCH will not start until remedied. VERBAL WARNING during a MATCH. YELLOW CARD if subsequent violations occur during the event.</>,
+    violation: <>The MATCH will not start until remedied. VERBAL WARNING if discovered or used inappropriately during a MATCH. YELLOW CARD for subsequent violations during the event.</>,
   },
   {
     year: 2026,
@@ -107,7 +120,7 @@ export const commonFoulsFTC = [
     card: "yellow",
     rp: false,
     text: <p>Neither a ROBOT nor a DRIVE TEAM member may make a mess or damage any part of the ARENA.</p>,
-    violation: <>VERBAL WARNING. MAJOR FOUL and YELLOW CARD per MATCH, if STRATEGIC. DISABLED if further ROBOT damage is likely.</>,
+    violation: <>VERBAL WARNING. MAJOR FOUL and YELLOW CARD per MATCH if STRATEGIC. DISABLED if a ROBOT causes damage and further damage is likely.</>,
   },
   {
     year: 2026,
@@ -146,8 +159,8 @@ export const commonFoulsFTC = [
     level: "major",
     card: "yellow",
     rp: false,
-    text: <p>An ALLIANCE may not STRATEGICALLY prevent the opposing ALLIANCE from accessing SCORING ELEMENTS.</p>,
-    violation: <>MAJOR FOUL and YELLOW CARD per MATCH.</>,
+    text: <p>An ALLIANCE may not prevent the opposing ALLIANCE from accessing more than 8 SCORING ELEMENTS.</p>,
+    violation: <>VERBAL WARNING. MAJOR FOUL and YELLOW CARD per MATCH if STRATEGIC.</>,
   },
   {
     year: 2026,
@@ -157,7 +170,7 @@ export const commonFoulsFTC = [
     card: "yellow",
     rp: false,
     text: <p>A ROBOT must not pose an undue hazard to a human or an ARENA element during a MATCH.</p>,
-    violation: <>DISABLED and VERBAL WARNING. YELLOW CARD per MATCH if subsequent violations occur during the event.</>,
+    violation: <>DISABLED and VERBAL WARNING. DISABLED and YELLOW CARD per MATCH for subsequent violations during the event.</>,
   },
   {
     year: 2026,
@@ -248,5 +261,15 @@ export const commonFoulsFTC = [
     rp: false,
     text: <p>Once a MATCH starts, a DRIVE TEAM member may not directly or indirectly contact a ROBOT, contact a SCORING ELEMENT in contact with a ROBOT or TILE, disrupt scoring, or contact a FIELD element.</p>,
     violation: <>VERBAL WARNING. MAJOR FOUL and YELLOW CARD per MATCH, if STRATEGIC.</>,
+  },
+  {
+    year: 2026,
+    code: "T405",
+    name: "Do not practice during field measurement.",
+    level: "verbal",
+    card: "yellow",
+    rp: false,
+    text: <p>During optional field measurement and calibration, ROBOTS may run OpModes but may not move around the FIELD under their own power.</p>,
+    violation: <>VERBAL WARNING. YELLOW CARD for subsequent violations during the event.</>,
   },
 ];

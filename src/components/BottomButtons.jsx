@@ -1,5 +1,6 @@
 import { Row, Col, Button } from "react-bootstrap";
 import FoulButtons from "./FoulButtons";
+import MatchAnnouncements from "./MatchAnnouncements";
 import HighScoresSummary from "./HighScoresSummary";
 import { CaretLeftFill, CaretRightFill } from "react-bootstrap-icons";
 import PlayoffDetails from "../components/PlayoffDetails";
@@ -138,24 +139,6 @@ function BottomButtons({
             )}
           </Col>
         </Row>
-        {showWorldAndStatsOnAnnouncePlayByPlay !== false && (
-          <>
-            <Row className="mt-3">
-              <Col />
-            </Row>
-            <HighScoresSummary
-              worldStats={worldStats}
-              ftcRegionHighScores={ftcRegionHighScores}
-              ftcLeagueHighScores={ftcLeagueHighScores}
-              frcDistrictHighScores={frcDistrictHighScores}
-              selectedEvent={selectedEvent}
-              selectedYear={selectedYear}
-              eventNamesCY={eventNamesCY}
-              districts={districts}
-              ftcLeagues={ftcLeagues}
-            />
-          </>
-        )}
         <Row>
           <FoulButtons
             key={`${selectedEvent?.value?.code}-${currentMatch}-${matchDetails?.tournamentLevel}-${ftcMode?.value}`}
@@ -164,6 +147,31 @@ function BottomButtons({
             matchDetails={matchDetails}
             displayOrder={getPlayByPlayDisplayOrder(ftcMode, swapScreen)}
             remapNumberToString={remapNumberToString}
+            renderAnnouncementActions={(announcePenalty) => (
+              <Col xs={12}>
+                {["FTCOnline", "FTCLocal"].includes(ftcMode?.value) && (
+                  <MatchAnnouncements onAnnouncePenalty={announcePenalty} />
+                )}
+                {showWorldAndStatsOnAnnouncePlayByPlay !== false && (
+                  <>
+                    <Row className="mt-3">
+                      <Col />
+                    </Row>
+                    <HighScoresSummary
+                      worldStats={worldStats}
+                      ftcRegionHighScores={ftcRegionHighScores}
+                      ftcLeagueHighScores={ftcLeagueHighScores}
+                      frcDistrictHighScores={frcDistrictHighScores}
+                      selectedEvent={selectedEvent}
+                      selectedYear={selectedYear}
+                      eventNamesCY={eventNamesCY}
+                      districts={districts}
+                      ftcLeagues={ftcLeagues}
+                    />
+                  </>
+                )}
+              </Col>
+            )}
           />
         </Row>
         <Row>
