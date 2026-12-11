@@ -52,7 +52,7 @@ gatool features a top navigation bar with the following main sections:
 - **📅 Schedule**: View match schedules (practice, quals, playoffs)
 - **📋 Teams**: Manage team data and notes
 - **🔢 Ranks**: View current rankings and statistics
-- **📢 Announce**: Main announcement screen with team details. FTC events have Announce Card, Match Replay, and Match Repost buttons below the match controls on Announce and Play-by-Play.
+- **📢 Announce**: Main announcement screen with team details. FRC and FTC events have Announce Card, Match Replay, and Match Repost buttons below the match controls on Announce and Play-by-Play.
 - **⚡ Play-by-Play**: Live match commentary tools
 - **👍 Alliance Selection/Playoffs**: Alliance selection process and playoff brackets
 - **🏆 Awards**: Award announcement tools

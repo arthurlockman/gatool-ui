@@ -26,6 +26,7 @@ vi.mock("../contextProviders/AuthClientContext", () => ({ UseAuthClient: () => [
 
 function setup(overrides = {}) {
   const data = {
+    ftcMode: { value: "FTCOnline" },
     selectedEvent: { value: { code: "FTC" } },
     eventLabel: "Test Event",
     currentMatch: 2,
@@ -57,6 +58,30 @@ describe("MatchAnnouncements", () => {
   beforeEach(() => {
     httpClient.getNoAuth.mockReset();
     setup();
+  });
+
+  it.each([
+    ["Match Repost", "Qualification", qual(1, { field: undefined, fieldNumber: undefined }), "No change in ranking points (W/L/T also stays the same)", /results for Qualification 1 at Test Event have been reposted/i],
+    ["Match Replay", "Playoff", playoff(1, { field: "Primary", fieldNumber: 1 }), "At the end of the day", /Series 1 Match 1 at Test Event will be replayed/i],
+  ])("creates an FRC %s for %s without field information", (button, phase, match, choice, expected) => {
+    setup({
+      ftcMode: null,
+      selectedYear: { value: 2026 },
+      currentMatch: 1,
+      qualSchedule: { schedule: phase === "Qualification" ? [match] : [] },
+      playoffSchedule: { schedule: phase === "Playoff" ? [match] : [] },
+    });
+    render(<MatchAnnouncements />);
+    fireEvent.click(screen.getByRole("button", { name: button }));
+    expect(screen.getByRole("option", { name: phase === "Qualification" ? "Qualification 1 of 1" : "Series 1 Match 1" })).toBeInTheDocument();
+    chooseScheduled("0");
+    expect(screen.queryByText(/field for this match/i)).not.toBeInTheDocument();
+    next();
+    fireEvent.click(screen.getByRole("button", { name: choice }));
+    if (button === "Match Replay") fireEvent.click(screen.getByRole("button", { name: "an ARENA FAULT that was MATCH affecting" }));
+    expect(screen.getByText(expected)).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).not.toHaveTextContent(/field/i);
+    expect(httpClient.getNoAuth).not.toHaveBeenCalled();
   });
 
   it("limits qualification choices to the first through the currently selected match", () => {
