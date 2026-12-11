@@ -149,7 +149,7 @@ function BottomButtons({
             remapNumberToString={remapNumberToString}
             renderAnnouncementActions={(announcePenalty) => (
               <Col xs={12}>
-                {["FTCOnline", "FTCLocal"].includes(ftcMode?.value) && (
+                {(!ftcMode || ["FTCOnline", "FTCLocal"].includes(ftcMode.value)) && (
                   <MatchAnnouncements onAnnouncePenalty={announcePenalty} />
                 )}
                 {showWorldAndStatsOnAnnouncePlayByPlay !== false && (
