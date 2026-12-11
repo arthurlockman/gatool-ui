@@ -28,7 +28,7 @@ function match(matchNumber, winner = "") {
   return { matchNumber, tournamentLevel: "Playoff", description: `Final ${matchNumber}`, winner: { winner } };
 }
 
-    describe("FTC announcement row", () => {
+    describe("match announcement row", () => {
       function renderFTC(mode) {
         const current = {
           matchNumber: 1,
@@ -47,8 +47,8 @@ function match(matchNumber, winner = "") {
         return render(<BottomButtons currentMatch={1} matchDetails={current} ftcMode={mode} selectedEvent={selectedEvent} />);
       }
 
-      it.each(["FTCOnline", "FTCLocal"])("shows three equal-width actions in %s", (value) => {
-        renderFTC({ value });
+      it.each([null, false, { value: "FTCOnline" }, { value: "FTCLocal" }])("shows three equal-width actions in %j", (mode) => {
+        renderFTC(mode);
         const row = screen.getByLabelText("Match announcements");
         const buttons = within(row).getAllByRole("button");
         expect(buttons.map((button) => button.textContent)).toEqual(["Announce Card", "Match Replay", "Match Repost"]);
@@ -78,15 +78,17 @@ function match(matchNumber, winner = "") {
         expect(scores.compareDocumentPosition(foul) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       });
 
-      it.each(["Match Replay", "Match Repost"])("opens %s from the new row", (label) => {
-        renderFTC({ value: "FTCOnline" });
+      it.each([null, { value: "FTCOnline" }].flatMap((mode) =>
+        ["Match Replay", "Match Repost"].map((label) => [mode, label])
+      ))("opens %s %s from the new row", (mode, label) => {
+        renderFTC(mode);
         fireEvent.click(screen.getByRole("button", { name: label }));
         const dialog = within(screen.getByRole("dialog"));
         expect(dialog.getByRole("combobox", { name: "Match" })).toBeInTheDocument();
         expect(dialog.getByRole("option", { name: "Qualification 1 of 1" })).toBeInTheDocument();
       });
 
-      it.each([null, { value: "FIRSTGlobal" }])("omits the new row outside FTC: %j", (mode) => {
+      it.each([{ value: "FIRSTGlobal" }])("omits the new row for FIRST Global: %j", (mode) => {
         renderFTC(mode);
         expect(screen.queryByLabelText("Match announcements")).not.toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Announce Card" })).toBeInTheDocument();

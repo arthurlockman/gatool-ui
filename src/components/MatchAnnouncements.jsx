@@ -50,19 +50,19 @@ function getScheduleContext(data, hidePracticeSchedule) {
   return { matches, currentIndex: data.currentMatch - 1, phase, qualCount: quals.length };
 }
 
-function matchLabel(match, qualCount) {
+function matchLabel(match, qualCount, showField) {
   const label = matchPhase(match) === "qualification"
     ? `${match.description} of ${qualCount}` : match.description;
-  return match.fieldNumber != null ? `${label} (Field ${match.fieldNumber})` : label;
+  return showField && match.fieldNumber != null ? `${label} (Field ${match.fieldNumber})` : label;
 }
 
-function MatchPicker({ id, value, onChange, entries, qualCount }) {
+function MatchPicker({ id, value, onChange, entries, qualCount, showField }) {
   return (
     <>
       <Form.Select id={id} aria-label="Match" value={value} onChange={(event) => onChange(event.target.value)}>
         <option value="">Choose a scheduled match</option>
         {entries.map(({ match, index }) => (
-          <option key={index} value={index}>{matchLabel(match, qualCount)}</option>
+          <option key={index} value={index}>{matchLabel(match, qualCount, showField)}</option>
         ))}
       </Form.Select>
     </>
@@ -139,9 +139,9 @@ function useScheduleFields(data, phase, matches) {
   return result;
 }
 
-function announcement({ type, match, phase, impact, timing, afterMatch, minutes, reason, eventLabel }) {
+function announcement({ type, match, phase, impact, timing, afterMatch, minutes, reason, eventLabel, showField }) {
   const name = match.description || `${phase === "playoff" ? "Playoff" : "Qualification"} Match ${match.matchNumber}`;
-  const location = `${fieldText(match)}${eventLabel ? ` at ${eventLabel}` : ""}`;
+  const location = `${showField ? fieldText(match) : ""}${eventLabel ? ` at ${eventLabel}` : ""}`;
   if (type === "repost") {
     const outcome = [
       "Ranking points and win-loss-tie records remain unchanged.",
@@ -160,7 +160,7 @@ function announcement({ type, match, phase, impact, timing, afterMatch, minutes,
   return `${name}${location} will be replayed ${when} because of ${why}. Teams, please be ready for the replay.`;
 }
 
-function ReplayTiming({ timing, chooseTiming, after, setAfter, afterEntries, qualCount, minutes, setMinutes, chooseMinutes, pickedAfter }) {
+function ReplayTiming({ timing, chooseTiming, after, setAfter, afterEntries, qualCount, minutes, setMinutes, chooseMinutes, pickedAfter, showField }) {
   const options = [
     { value: "after", label: "After match" },
     { value: "day", label: "At the end of the day" },
@@ -172,7 +172,7 @@ function ReplayTiming({ timing, chooseTiming, after, setAfter, afterEntries, qua
       <ChoiceButtons label="Choose the replay time" options={options} value={timing} onChange={chooseTiming} />
       {timing === "after" && (
         <div className="mt-3">
-          <MatchPicker id="after-match" value={after} onChange={setAfter} entries={afterEntries} qualCount={qualCount} />
+          <MatchPicker id="after-match" value={after} onChange={setAfter} entries={afterEntries} qualCount={qualCount} showField={showField} />
           {after && !pickedAfter && <p className="text-danger mt-2">Choose a scheduled match at or after the currently selected match.</p>}
         </div>
       )}
@@ -215,14 +215,14 @@ function isTimingValid(timing, pickedAfter, minutes) {
 }
 
 function AnnouncementContent(props) {
-  const { step, finalStep, type, phase, match, setMatch, choices, qualCount, picked, impact, chooseImpact, reason, chooseReason, scriptReady, timing, pickedAfter, minutes, eventLabel, fieldPending } = props;
+  const { step, finalStep, type, phase, match, setMatch, choices, qualCount, picked, impact, chooseImpact, reason, chooseReason, scriptReady, timing, pickedAfter, minutes, eventLabel, fieldPending, showField } = props;
   if (step === 0) {
     return (
       <>
         <p className="fw-bold">Choose a {phase === "playoff" ? "playoff" : "qualification"} match up to the currently selected match.</p>
-        <MatchPicker id="announcement-match" value={match} onChange={setMatch} entries={choices} qualCount={qualCount} />
+        <MatchPicker id="announcement-match" value={match} onChange={setMatch} entries={choices} qualCount={qualCount} showField={showField} />
         {match && !picked && <p className="text-danger mt-2">Choose an available scheduled match.</p>}
-        {picked && !fieldPending && !fieldText(picked.match) && <p className="text-warning mt-2">The field for this match could not be determined from the schedule.</p>}
+        {showField && picked && !fieldPending && !fieldText(picked.match) && <p className="text-warning mt-2">The field for this match could not be determined from the schedule.</p>}
       </>
     );
   }
@@ -242,8 +242,8 @@ function AnnouncementContent(props) {
   if (!scriptReady) return <p className="text-danger">The selected match or replay time is no longer available. Go back and choose again.</p>;
   return (
     <>
-      {!fieldText(picked.match) && <p className="text-warning">The field for this match could not be determined from the schedule.</p>}
-      <p className="fs-4">{announcement({ type, match: picked.match, phase, impact, timing, afterMatch: pickedAfter?.match, minutes, reason, eventLabel })}</p>
+      {showField && !fieldText(picked.match) && <p className="text-warning">The field for this match could not be determined from the schedule.</p>}
+      <p className="fs-4">{announcement({ type, match: picked.match, phase, impact, timing, afterMatch: pickedAfter?.match, minutes, reason, eventLabel, showField })}</p>
     </>
   );
 }
@@ -261,6 +261,7 @@ function AnnouncementAlerts({ fieldPending, fields, picked, step, finalStep, typ
 
 function AnnouncementDialog({ type, onClose, context, eventLabel }) {
   const data = useEventData();
+  const showField = Boolean(data.ftcMode);
   const { currentIndex, phase, qualCount } = context;
   const fields = useScheduleFields(data, phase, context.matches);
   const matches = addScheduleFields(context.matches, fields.rows, phase);
@@ -306,7 +307,7 @@ function AnnouncementDialog({ type, onClose, context, eventLabel }) {
       </Modal.Header>
       <Modal.Body>
         <AnnouncementAlerts fieldPending={fieldPending} fields={fields} picked={picked} step={step} finalStep={finalStep} type={type} timingValid={timingValid} />
-        <AnnouncementContent step={step} finalStep={finalStep} type={type} phase={phase} match={match} setMatch={setMatch} choices={choices} qualCount={qualCount} picked={picked} impact={impact} chooseImpact={chooseImpact} timing={timing} chooseTiming={chooseTiming} after={after} setAfter={setAfter} afterEntries={afterEntries} pickedAfter={pickedAfter} minutes={minutes} setMinutes={setMinutes} chooseMinutes={chooseMinutes} reason={reason} chooseReason={chooseReason} scriptReady={scriptReady} eventLabel={eventLabel} fieldPending={fieldPending} />
+        <AnnouncementContent step={step} finalStep={finalStep} type={type} phase={phase} match={match} setMatch={setMatch} choices={choices} qualCount={qualCount} picked={picked} impact={impact} chooseImpact={chooseImpact} timing={timing} chooseTiming={chooseTiming} after={after} setAfter={setAfter} afterEntries={afterEntries} pickedAfter={pickedAfter} minutes={minutes} setMinutes={setMinutes} chooseMinutes={chooseMinutes} reason={reason} chooseReason={chooseReason} scriptReady={scriptReady} eventLabel={eventLabel} fieldPending={fieldPending} showField={showField} />
       </Modal.Body>
       <Modal.Footer>
         {step > 0 && <Button variant="primary" onClick={() => setStep(step - 1)}>Back</Button>}
