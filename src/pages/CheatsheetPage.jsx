@@ -31,17 +31,19 @@ function CheatsheetPage() {
       ftcMode && ftcMode.value === "FIRSTGlobal"
         ? `<img src="${getFirstGlobalFlagUrl(team?.countryCode)}" alt="${team?.countryCode}" style="height:4em"><br/>`
         : ftcMode
-          ? `<span class="team-avatar team-${team?.teamNumber}"></span>`
+          ? `<span class="team-avatar team-${team?.teamNumber}"></span><br/>`
           : `<img src="${apiBaseUrl}${selectedYear.value}/avatars/team/${team?.teamNumber}/avatar.png" onerror="this.style.display='none'"><br/>`;
     var robotImage =
       ftcMode && ftcMode.value === "FIRSTGlobal"
         ? `<img src="${getFirstGlobalFlagUrl(team?.countryCode)}" alt="${team?.countryCode}" style="height:4em"><br/>`
-        : _.filter(robotImages, { teamNumber: team?.teamNumber })[0]?.imageUrl
-          ? `<img height="225px" src="${
-              _.filter(robotImages, { teamNumber: team?.teamNumber })[0]
-                ?.imageUrl
-            }" onerror="this.style.display='none'"><br/>`
-          : "";
+        : ftcMode
+          ? `<img height="225px" src="https://ftcvideos.org/robot/${selectedYear.value}/${team?.teamNumber}.gif" alt="Team ${team?.teamNumber} robot" onerror="this.style.display='none'"><br/>`
+          : _.filter(robotImages, { teamNumber: team?.teamNumber })[0]?.imageUrl
+            ? `<img height="225px" src="${
+                _.filter(robotImages, { teamNumber: team?.teamNumber })[0]
+                  ?.imageUrl
+              }" onerror="this.style.display='none'"><br/>`
+            : "";
     if (communityUpdates) {
       team = _.merge(
         team,

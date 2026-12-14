@@ -12,7 +12,7 @@ vi.mock("react-quizlet-flashcard", () => ({
   FlashcardArray: ({ deck }) => (
     <div data-testid="flashcard-array">
       {deck?.length ?? 0} cards
-      {deck?.map((card, index) => <div key={index}>{card.front.html}</div>)}
+      {deck?.map((card, index) => <div key={index}>{card.front.html}{card.back.html}</div>)}
     </div>
   ),
 }));
@@ -101,6 +101,54 @@ describe("CheatsheetPage", () => {
     expect(
       screen.getByText(/helpful flash cards you can use/i)
     ).toBeInTheDocument();
+  });
+
+  it.each(["FTCOnline", "FTCLocal"])("places the avatar above the team name in %s flash cards", (value) => {
+    setupMocks({ ftcMode: { value } });
+    const { container } = render(<CheatsheetPage />);
+    const avatar = container.querySelector(".team-avatar.team-254");
+    const teamName = screen.getByText("Local Poofs");
+
+    expect(avatar).toBeInTheDocument();
+    expect(avatar.nextElementSibling.tagName).toBe("BR");
+    expect(avatar.nextElementSibling.nextElementSibling).toBe(teamName);
+  });
+
+  it.each(["FTCOnline", "FTCLocal"])("shows the season's FTC robot GIF in %s mode", (value) => {
+    setupMocks({ ftcMode: { value }, selectedYear: { value: "2025" } });
+    render(<CheatsheetPage />);
+    expect(screen.getByAltText("Team 254 robot")).toHaveAttribute(
+      "src",
+      "https://ftcvideos.org/robot/2025/254.gif"
+    );
+    expect(screen.getByTestId("flashcard-array")).toHaveTextContent("254");
+  });
+
+  it("hides an unavailable FTC robot GIF without hiding the team number", () => {
+    setupMocks({ ftcMode: { value: "FTCOnline" } });
+    render(<CheatsheetPage />);
+    const image = screen.getByAltText("Team 254 robot");
+
+    fireEvent.error(image);
+
+    expect(image).not.toBeVisible();
+    expect(screen.getByText("254")).toBeVisible();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("keeps FRC robot photos and FIRST Global flags instead of FTC GIFs", () => {
+    setupMocks({ robotImages: [{ teamNumber: 254, imageUrl: "https://example.com/robot.jpg" }] });
+    const { container, rerender } = render(<CheatsheetPage />);
+    expect(container.querySelector('img[src="https://example.com/robot.jpg"]')).toBeInTheDocument();
+
+    setupMocks({
+      ftcMode: { value: "FIRSTGlobal" },
+      teamList: { teams: [{ teamNumber: 254, displayTeamNumber: "USA", countryCode: "US" }] },
+    });
+    rerender(<CheatsheetPage />);
+    expect(screen.getAllByAltText("US")).toHaveLength(2);
+    expect(container.querySelector('img[src*="ftcvideos.org"]')).not.toBeInTheDocument();
+    expect(container.querySelector('img[src="https://example.com/robot.jpg"]')).not.toBeInTheDocument();
   });
 
   it("downloads the cheat sheet PDF via fetch", async () => {
