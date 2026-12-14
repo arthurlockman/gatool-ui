@@ -1277,7 +1277,7 @@ export function useTeamData(deps, opts = {}) {
               seasonStats.ties += event.stats.ties || 0;
               seasonStats.qualMatchesPlayed +=
                 event.stats.qualMatchesPlayed || 0;
-              seasonStats.dq += event.stats.dq || 0;
+              seasonStats.dq += event.stats.dqs || 0;
               seasonStats.eventCount +=
                 event.stats.qualMatchesPlayed > 0 ? 1 : 0;
             }
