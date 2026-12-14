@@ -5,7 +5,8 @@ export const appUpdates = [
       <ul>
         <li>FTC:</li>
         <ul>
-          <li>FTCScout quickstats now load in one event-wide request, while preserving per-team season records.</li>
+          <li>FTCScout quickstats now load in one event-wide request, while preserving per-team season records. Thanks to the FTC Scout team for taking quick action!</li>
+          <li>Fixed a bug that incorrectly processed DQ in FTC Scout Season records.</li>
         </ul>
       </ul>
     ),
