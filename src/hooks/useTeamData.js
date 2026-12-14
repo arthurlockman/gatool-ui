@@ -1211,7 +1211,7 @@ export function useTeamData(deps, opts = {}) {
   }
 
   /**
-   * Fetches EPA data for FTC teams from FTCScout.
+   * Fetches event quickstats and per-team season records from FTCScout.
    */
   async function getEPAFTC() {
     // FIRST Global: no FTCScout data available
@@ -1228,19 +1228,30 @@ export function useTeamData(deps, opts = {}) {
       return;
     }
 
-    var epa = teamList?.teams.map(async (team) => {
-      var epaArray = {
-        teamNumber: team?.teamNumber,
-        epa: {},
-        record: {
-          wins: 0,
-          losses: 0,
-          ties: 0,
-          qualMatchesPlayed: 0,
-          dq: 0,
-          eventCount: 0,
-        },
-      };
+    const teams = teamList?.teams;
+    if (!teams?.length || !selectedYear?.value || !selectedEvent?.value?.code) return;
+
+    const epaData = await httpClient.getNoAuth(
+      `${selectedYear.value}/ftcscout/events/${selectedEvent.value.code}/quick-stats`,
+      getApiBaseUrl(ftcMode),
+      undefined,
+      undefined,
+      signal()
+    );
+    if (epaData.status !== 200 && epaData.status !== 204) {
+      console.error("Error fetching FTCScout event quickstats:", epaData.status);
+      return;
+    }
+    const quickStats = epaData.status === 204 ? [] : await epaData.json();
+    if (!Array.isArray(quickStats)) {
+      throw new TypeError("Expected an array of FTCScout event quickstats");
+    }
+    const statsByTeam = new Map(
+      quickStats.map((stats) => [String(stats.number), stats])
+    );
+
+    const epa = await Promise.all(teams.map(async (team) => {
+      const epaArray = statsByTeam.get(String(team?.teamNumber));
       var seasonStats = {
         wins: 0,
         losses: 0,
@@ -1250,16 +1261,7 @@ export function useTeamData(deps, opts = {}) {
         eventCount: 0,
       };
 
-      var epaData = await httpClient.getNoAuth(
-        `${selectedYear?.value}/ftcscout/quick-stats/${team?.teamNumber}`,
-        getApiBaseUrl(ftcMode),
-        undefined,
-        undefined,
-        signal()
-      );
-      if (epaData.status === 200) {
-        // @ts-ignore
-        epaArray = await epaData.json();
+      if (epaArray) {
         var seasonResult = await httpClient.getNoAuth(
           `${selectedYear?.value}/ftcscout/events/${team?.teamNumber}`,
           getApiBaseUrl(ftcMode),
@@ -1283,13 +1285,6 @@ export function useTeamData(deps, opts = {}) {
             }
           });
         }
-      } else if (
-        epaData.status === 500 ||
-        epaData.status === 408 ||
-        epaData.status === 404 ||
-        epaData.status === 400
-      ) {
-        // do nothing
       }
       return {
         teamNumber: team?.teamNumber,
@@ -1303,12 +1298,8 @@ export function useTeamData(deps, opts = {}) {
           record: seasonStats,
         },
       };
-    });
-    if (Array.isArray(epa) && epa.length > 0) {
-      Promise.all(epa).then((values) => {
-        setEPA(values);
-      });
-    }
+    }));
+    setEPA(epa);
   }
 
   /**

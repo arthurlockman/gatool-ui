@@ -3,8 +3,7 @@
 // useTeamData is a large domain hook that owns all team-data fetching for
 // gatool. State lives in App.jsx and is passed in via deps; this hook owns
 // only functions: getTeamList, getEPA, getRobotImages, getRegionalEventDetail,
-// fetchTeamRemappings, resetTeamDataState (plus getEPAFTC for FTC mode,
-// which we do not exercise here).
+// fetchTeamRemappings, resetTeamDataState, and getEPAFTC for FTC mode.
 //
 // We mock useEventSelection so each test can set selectedEvent / selectedYear
 // / ftcMode without round-tripping through localforage. MSW serves the FRC
@@ -557,6 +556,105 @@ describe("useTeamData (FRC) — getEPA (Statbotics enrichment)", () => {
     const { result } = renderHookWithProviders(() => useTeamData(deps));
 
     await result.current.getEPA();
+    expect(deps.setEPA).not.toHaveBeenCalled();
+  });
+});
+
+describe("useTeamData (FTC) — getEPAFTC", () => {
+  const teams = [{ teamNumber: 190 }, { teamNumber: 1786 }, { teamNumber: 9999 }];
+
+  function setup(overrides = {}) {
+    setSelection({ event: { code: "USMABOS" }, ftcMode: { value: "FTC" } });
+    const deps = makeDeps({ teamList: { teams }, ...overrides });
+    const hook = renderHookWithProviders(() => useTeamData(deps));
+    return { ...hook, deps };
+  }
+
+  function expectedEPA(teamNumber, mean, record = {}) {
+    return {
+      teamNumber,
+      epa: {
+        epa: { total_points: { mean, sd: 0 } },
+        record: {
+          wins: 0, losses: 0, ties: 0, qualMatchesPlayed: 0, dq: 0, eventCount: 0,
+          ...record,
+        },
+      },
+    };
+  }
+
+  it("fetches quickstats once, matches by number, and preserves season records and missing-team defaults", async () => {
+    const caller = new AbortController();
+    const getNoAuth = vi.fn(async (path) => {
+      if (path === "2026/ftcscout/events/USMABOS/quick-stats") {
+        return Response.json([
+          { number: 1786, tot: { value: 51.236 } },
+          { number: 190, tot: { value: 42.5 } },
+        ]);
+      }
+      return Response.json([
+        { stats: { wins: 2, losses: 1, ties: 1, qualMatchesPlayed: 4, dqs: 1 } },
+        { stats: { wins: 3, qualMatchesPlayed: 3 } },
+        { stats: { qualMatchesPlayed: 0 } },
+        { stats: null },
+      ]);
+    });
+    const { result, deps } = setup({
+      httpClient: { getNoAuth },
+      getEventSignal: () => caller.signal,
+    });
+
+    await result.current.getEPAFTC();
+
+    expect(getNoAuth.mock.calls.map(([path]) => path)).toEqual([
+      "2026/ftcscout/events/USMABOS/quick-stats",
+      "2026/ftcscout/events/190",
+      "2026/ftcscout/events/1786",
+    ]);
+    for (const call of getNoAuth.mock.calls) {
+      expect(call.slice(1)).toEqual([
+        "https://api.gatool.org/ftc/v2/", undefined, undefined, caller.signal,
+      ]);
+    }
+    const record = { wins: 5, losses: 1, ties: 1, qualMatchesPlayed: 7, dq: 1, eventCount: 2 };
+    expect(deps.setEPA).toHaveBeenCalledExactlyOnceWith([
+      expectedEPA(190, 42.5, record),
+      expectedEPA(1786, 51.24, record),
+      expectedEPA(9999, 0),
+    ]);
+  });
+
+  it.each([200, 204])("defaults every team when the event has no stats (HTTP %s)", async (status) => {
+    const getNoAuth = vi.fn(async () =>
+      status === 204 ? new Response(null, { status }) : Response.json([])
+    );
+    const { result, deps } = setup({ httpClient: { getNoAuth } });
+
+    await result.current.getEPAFTC();
+
+    expect(getNoAuth).toHaveBeenCalledTimes(1);
+    expect(deps.setEPA).toHaveBeenCalledWith(teams.map(({ teamNumber }) => expectedEPA(teamNumber, 0)));
+  });
+
+  it("does not overwrite cached stats when the event request fails", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const getNoAuth = vi.fn(async () => new Response(null, { status: 500 }));
+    const { result, deps } = setup({ httpClient: { getNoAuth } });
+    try {
+      await result.current.getEPAFTC();
+      expect(getNoAuth).toHaveBeenCalledTimes(1);
+      expect(deps.setEPA).not.toHaveBeenCalled();
+      expect(error).toHaveBeenCalledWith("Error fetching FTCScout event quickstats:", 500);
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it("rejects malformed event data rather than storing zero stats", async () => {
+    const { result, deps } = setup({
+      httpClient: { getNoAuth: vi.fn(async () => Response.json({})) },
+    });
+    await expect(result.current.getEPAFTC()).rejects.toThrow("Expected an array");
     expect(deps.setEPA).not.toHaveBeenCalled();
   });
 });
