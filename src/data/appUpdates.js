@@ -7,6 +7,7 @@ export const appUpdates = [
         <ul>
           <li>FTCScout quickstats now load in one event-wide request, while preserving per-team season records. Thanks to the FTC Scout team for taking quick action!</li>
           <li>Fixed a bug that incorrectly processed DQ in FTC Scout Season records.</li>
+          <li>FTC flash cards on the Cheat Sheet page now show robot GIFs from FTC Videos when available. Also, avatars now appear above the team name.</li>
         </ul>
       </ul>
     ),

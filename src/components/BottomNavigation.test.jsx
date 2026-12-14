@@ -2,6 +2,11 @@ import { describe, it, expect } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import BottomNavigation from "./BottomNavigation";
 
+const getFtcScoutCredit = () =>
+  screen.getByText((_, element) => element.textContent.trim() === "FTCScout APIs", {
+    selector: ".app-footer-link",
+  });
+
 describe("BottomNavigation footer credits", () => {
   it("credits Northern Force and GoFAR regardless of program", () => {
     render(<BottomNavigation ftcMode={false} />);
@@ -27,9 +32,11 @@ describe("BottomNavigation footer credits", () => {
     expect(container.textContent).toContain(", and by");
   });
 
-  it("credits FTC Scout for FTC events instead of the FRC data sources", () => {
-    const { container } = render(<BottomNavigation ftcMode={true} />);
-    expect(container.textContent).toContain("FTCScoutAPIs");
+  it("credits FTC Scout and FTC Videos for FTC events instead of the FRC data sources", () => {
+    render(<BottomNavigation ftcMode={true} />);
+    expect(getFtcScoutCredit()).toBeInTheDocument();
+    expect(screen.getByText("FTC Videos")).toBeInTheDocument();
+    expect(screen.queryByText("TBA")).not.toBeInTheDocument();
     expect(screen.queryByText("Nexus")).not.toBeInTheDocument();
     expect(screen.queryByText("Statbotics.io")).not.toBeInTheDocument();
   });
@@ -48,11 +55,15 @@ describe("BottomNavigation footer credits", () => {
     });
 
     it("FTC Scout credit opens the FTC Scout API modal (ftcMode)", () => {
-      const { container } = render(<BottomNavigation ftcMode={true} />);
-      // "FTCScoutAPIs" text is split across nested <b>/<i> tags, so target the link span directly
-      const links = container.querySelectorAll(".app-footer-link");
-      fireEvent.click(links[links.length - 1]);
-      expect(screen.getByTitle("FTC Scout API")).toBeInTheDocument();
+      render(<BottomNavigation ftcMode={true} />);
+      fireEvent.click(getFtcScoutCredit());
+      expect(screen.getByTitle("FTC Scout API")).toHaveAttribute("src", "https://ftcscout.org/api");
+    });
+
+    it("FTC Videos credit opens the FTC Videos modal (ftcMode)", () => {
+      render(<BottomNavigation ftcMode={true} />);
+      fireEvent.click(screen.getByText("FTC Videos"));
+      expect(screen.getByTitle("FTC Videos")).toHaveAttribute("src", "https://ftcvideos.org/robots.html");
     });
 
     it("FIRST credit opens the FIRST API modal for FRC events", () => {

@@ -144,7 +144,23 @@ function BottomNavigation({ ftcMode }) {
                 <b>
                   FTC<i>Scout</i>
                 </b>
-                APIs
+                {" APIs"} 
+              </span>
+              {" and by "}
+<span
+                className="app-footer-link"
+            style={{ cursor: "pointer" }}
+                onClick={() => {
+                  setURL({
+                    title: "FTC Videos",
+                    url: "https://ftcvideos.org/robots.html",
+                  });
+                }}
+              >
+                {" "}
+                <b>
+                  FTC Videos
+                </b> 
               </span>
             </>
           )}
