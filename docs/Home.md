@@ -53,6 +53,7 @@ gatool features a top navigation bar with the following main sections:
 - **📋 Teams**: Manage team data and notes
 - **🔢 Ranks**: View current rankings and statistics
 - **📢 Announce**: Main announcement screen with team details. FRC and FTC events have Announce Card, Match Replay, and Match Repost buttons below the match controls on Announce and Play-by-Play.
+  For card announcements, select a card and foul, choose one or more teams (or playoff alliances), then select Next. Use Add Card to include another card in the same announcement.
 - **⚡ Play-by-Play**: Live match commentary tools
 - **👍 Alliance Selection/Playoffs**: Alliance selection process and playoff brackets
 - **🏆 Awards**: Award announcement tools
