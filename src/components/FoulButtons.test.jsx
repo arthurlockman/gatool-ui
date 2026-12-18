@@ -20,6 +20,70 @@ const ftcOnlineMode = { value: "FTCOnline", label: "FTC Online" };
 const firstGlobalMode = { value: "FIRSTGlobal", label: "FIRST Global" };
 
 describe("FoulButtons", () => {
+	it("composes multiple cards for selected teams, preserving earlier cards and resetting on close", async () => {
+		const user = userEvent.setup();
+		renderFoulButtons({ matchDetails: {
+			tournamentLevel: "Qualification",
+			teams: [
+				{ station: "Red1", teamNumber: 101 },
+				{ station: "Red2", teamNumber: 102 },
+				{ station: "Blue1", teamNumber: 201 },
+			],
+		} });
+		await user.click(screen.getByRole("button", { name: "Announce Card" }));
+		await user.click(screen.getByRole("button", { name: "Yellow Card", exact: true }));
+		await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "G211" }));
+		const dialog = within(screen.getByRole("dialog"));
+		const next = dialog.getByRole("button", { name: "Next" });
+		expect(next).toBeDisabled();
+		await user.click(dialog.getByRole("button", { name: "101" }));
+		await user.click(dialog.getByRole("button", { name: "102" }));
+		expect(dialog.getByRole("button", { name: "102" })).toHaveAttribute("aria-pressed", "true");
+		await user.click(dialog.getByRole("button", { name: "102" }));
+		expect(dialog.getByRole("button", { name: "102" })).toHaveAttribute("aria-pressed", "false");
+		await user.click(dialog.getByRole("button", { name: "201" }));
+		await user.click(next);
+		expect(dialog.getByText(/^Teams 101 and 201 are each receiving a Yellow card for G211/)).toBeInTheDocument();
+		expect(dialog.getByRole("button", { name: "Foul Details" })).toBeInTheDocument();
+		await user.click(dialog.getByRole("button", { name: "Add Card" }));
+		await user.click(dialog.getByRole("button", { name: "Red Card", exact: true }));
+		await user.click(dialog.getByRole("button", { name: "G203" }));
+		expect(dialog.getByRole("button", { name: "Next" })).toBeDisabled();
+		await user.click(dialog.getByRole("button", { name: "102" }));
+		await user.click(dialog.getByRole("button", { name: "Next" }));
+		expect(dialog.getByText(/^Teams 101 and 201 are each receiving a Yellow card for G211/)).toBeInTheDocument();
+		expect(dialog.queryByRole("button", { name: "Foul Details" })).not.toBeInTheDocument();
+		expect(dialog.getByText(/^Team 102 is receiving a Red card for G203/)).toBeInTheDocument();
+		await user.click(dialog.getByRole("button", { name: "Back" }));
+		expect(dialog.getByRole("button", { name: "102" })).toHaveAttribute("aria-pressed", "true");
+		await user.click(dialog.getByRole("button", { name: "Next" }));
+		expect(dialog.getAllByText(/ is receiving | are each receiving /)).toHaveLength(2);
+		await user.click(dialog.getByRole("button", { name: "Close Fouls" }));
+		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+		await user.click(screen.getByRole("button", { name: "Announce Card" }));
+		await user.click(screen.getByRole("button", { name: "Yellow Card", exact: true }));
+		await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "G211" }));
+		await user.click(screen.getByRole("button", { name: "101" }));
+		await user.click(screen.getByRole("button", { name: "102" }));
+		await user.click(screen.getByRole("button", { name: "201" }));
+		await user.click(screen.getByRole("button", { name: "Next" }));
+		expect(screen.getByText(/^Teams 101, 102 and 201 are each receiving/)).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Foul Details" })).toBeInTheDocument();
+		expect(screen.queryByText(/^Team 102 is receiving/)).not.toBeInTheDocument();
+	});
+
+	it("supports multiple playoff alliances in one card", async () => {
+		const user = userEvent.setup();
+		renderFoulButtons({ matchDetails: { tournamentLevel: "Playoff" } });
+		await user.click(screen.getByRole("button", { name: "Announce Card" }));
+		await user.click(screen.getByRole("button", { name: "Second Yellow Card", exact: true }));
+		await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "G211" }));
+		await user.click(screen.getByRole("button", { name: "Red Alliance" }));
+		await user.click(screen.getByRole("button", { name: "Blue Alliance" }));
+		await user.click(screen.getByRole("button", { name: "Next" }));
+		expect(screen.getByText(/^The Red and Blue Alliances are each receiving a second Yellow card, escalating to a Red card, for G211/)).toBeInTheDocument();
+	});
+
 	it("preserves dialog content during closing and resets it when reopened", async () => {
 		const user = userEvent.setup();
 		renderFoulButtons({ ftcMode: ftcOnlineMode });
@@ -102,6 +166,7 @@ describe("FoulButtons", () => {
 		await user.click(screen.getByRole("button", { name: "G411" }));
 		await user.click(screen.getByRole("button", { name: "Yellow Card", exact: true }));
 		await user.click(screen.getByRole("button", { name: "101" }));
+		await user.click(screen.getByRole("button", { name: "Next" }));
 		await user.click(screen.getByRole("button", { name: "Foul Details" }));
 		const dialog = within(screen.getByRole("dialog"));
 		expect(dialog.getByText(/more than 8 SCORING ELEMENTS/)).toBeInTheDocument();
@@ -124,16 +189,17 @@ describe("FoulButtons", () => {
 		expect(dialog.queryByRole("button", { name: "Red Card", exact: true })).not.toBeInTheDocument();
 		await user.click(dialog.getByRole("button", { name: cardChoice, exact: true }));
 		dialog = within(screen.getByRole("dialog"));
-		expect(dialog.getByText(`Choose ${tournamentLevel === "Playoff" ? "an Alliance" : "a team"} for ${code}`)).toBeInTheDocument();
+		expect(dialog.getByText(`Choose one or more ${tournamentLevel === "Playoff" ? "Alliances" : "teams"} for ${code}`)).toBeInTheDocument();
 		await user.click(dialog.getByRole("button", { name: "Back" }));
 		await user.click(dialog.getByRole("button", { name: cardChoice, exact: true }));
 		await user.click(dialog.getByRole("button", { name: recipient, exact: true }));
+		await user.click(dialog.getByRole("button", { name: "Next" }));
 		expect(screen.getByText(new RegExp(`^${expected} for ${code} – `))).toBeInTheDocument();
 		await user.click(screen.getByRole("button", { name: "Foul Details" }));
 		expect(within(screen.getByRole("dialog")).getByText(/Violation:/)).toBeInTheDocument();
 		await user.click(screen.getByRole("button", { name: "Back" }));
 		expect(screen.getByText(new RegExp(`^${expected} for ${code} – `))).toBeInTheDocument();
-		await user.click(screen.getByRole("button", { name: `Close ${code}` }));
+		await user.click(screen.getByRole("button", { name: "Close Fouls" }));
 		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 		await user.click(screen.getByRole("button", { name: "Announce Card" }));
 		expect(screen.getByRole("button", { name: "Red Card", exact: true })).toBeInTheDocument();
@@ -150,13 +216,14 @@ describe("FoulButtons", () => {
 		} });
 		await user.click(screen.getByRole("button", { name: code, exact: true }));
 		const dialog = within(screen.getByRole("dialog"));
-		expect(dialog.getByText(`Choose ${tournamentLevel === "Qualification" ? "a team" : "an Alliance"} for ${code}`)).toBeInTheDocument();
+		expect(dialog.getByText(`Choose one or more ${tournamentLevel === "Qualification" ? "teams" : "Alliances"} for ${code}`)).toBeInTheDocument();
 		expect(dialog.queryByRole("button", { name: "Yellow Card", exact: true })).not.toBeInTheDocument();
 		expect(dialog.queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
 		await user.click(dialog.getByRole("button", { name: recipient, exact: true }));
+		await user.click(dialog.getByRole("button", { name: "Next" }));
 		expect(screen.getByText(new RegExp(`^${subject} is receiving a Red card for ${code} – `))).toBeInTheDocument();
 		await user.click(screen.getByRole("button", { name: "Back" }));
-		expect(dialog.getByText(`Choose ${tournamentLevel === "Qualification" ? "a team" : "an Alliance"} for ${code}`)).toBeInTheDocument();
+		expect(dialog.getByText(`Choose one or more ${tournamentLevel === "Qualification" ? "teams" : "Alliances"} for ${code}`)).toBeInTheDocument();
 		await user.click(dialog.getByRole("button", { name: "Cancel" }));
 		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 	});
@@ -183,12 +250,13 @@ describe("FoulButtons", () => {
 		await user.click(screen.getByRole("button", { name: label, exact: true }));
 		await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "G211" }));
 		const dialog = within(screen.getByRole("dialog"));
-		expect(dialog.getByText("Choose a team for G211")).toBeInTheDocument();
+		expect(dialog.getByText("Choose one or more teams for G211")).toBeInTheDocument();
 		expect(dialog.queryByText("Announce match score results first. Then read this script to the audience TWICE.")).not.toBeInTheDocument();
 		expect(dialog.getAllByRole("group").map((group) => group.getAttribute("aria-label"))).toEqual(["Blue Alliance", "Red Alliance"]);
 		expect(within(dialog.getByRole("group", { name: "Red Alliance" })).getAllByRole("button").map((button) => button.textContent)).toEqual(["103", "102", "101"]);
 		expect(within(dialog.getByRole("group", { name: "Blue Alliance" })).getAllByRole("button").map((button) => button.textContent)).toEqual(["201", "202", "203"]);
 		await user.click(dialog.getByRole("button", { name: "102" }));
+		await user.click(dialog.getByRole("button", { name: "Next" }));
 		const rule = commonFouls.find((rule) => rule.code === "G211");
 		const script = screen.getByText(`Team 102 is receiving ${wording} for G211 – ${rule.name}`);
 		const instruction = screen.getByText("Announce match score results first. Then read this script to the audience TWICE.");
@@ -204,7 +272,7 @@ describe("FoulButtons", () => {
 		expect(screen.queryByText("Announce match score results first. Then read this script to the audience TWICE.")).not.toBeInTheDocument();
 		await user.click(screen.getByRole("button", { name: "Back" }));
 		expect(screen.getByText(`Team 102 is receiving ${wording} for G211 – ${rule.name}`)).toBeInTheDocument();
-		await user.click(screen.getByRole("button", { name: "Close G211" }));
+		await user.click(screen.getByRole("button", { name: "Close Fouls" }));
 		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 		await user.click(screen.getByRole("button", { name: "Announce Card" }));
 		expect(screen.getByText("Choose a card")).toBeInTheDocument();
@@ -221,9 +289,10 @@ describe("FoulButtons", () => {
 		await user.click(screen.getByRole("button", { name: label, exact: true }));
 		await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "G211" }));
 		const dialog = within(screen.getByRole("dialog"));
-		expect(dialog.getByText("Choose an Alliance for G211")).toBeInTheDocument();
+		expect(dialog.getByText("Choose one or more Alliances for G211")).toBeInTheDocument();
 		expect(dialog.queryByRole("button", { name: "101" })).not.toBeInTheDocument();
 		await user.click(dialog.getByRole("button", { name: "Red Alliance" }));
+		await user.click(dialog.getByRole("button", { name: "Next" }));
 		const rule = commonFouls.find((rule) => rule.code === "G211");
 		expect(screen.getByText(`The Red Alliance is receiving ${wording} for G211 – ${rule.name}`)).toBeInTheDocument();
 		expect(screen.getByText("Announce match score results first. Then read this script to the audience TWICE.")).toBeInTheDocument();
@@ -252,6 +321,7 @@ describe("FoulButtons", () => {
 		expect(dialog.getAllByRole("group").map((group) => group.getAttribute("aria-label"))).toEqual(["Red Alliance", "Blue Alliance"]);
 		expect(within(dialog.getByRole("group", { name: "Red Alliance" })).getAllByRole("button").map((button) => button.textContent)).toEqual(["Country 2", "Country 1"]);
 		await user.click(dialog.getByRole("button", { name: "Country 2" }));
+		await user.click(dialog.getByRole("button", { name: "Next" }));
 		expect(screen.getByText(/Team Country 2 is receiving a Yellow card/)).toBeInTheDocument();
 	});
 
@@ -326,6 +396,7 @@ describe("FoulButtons", () => {
 		const foul = commonFoulsFirstGlobal.find((f) => f.code === "G13");
 		await user.click(screen.getByRole("button", { name: foul.code }));
 		await user.click(screen.getByRole("button", { name: "101" }));
+		await user.click(screen.getByRole("button", { name: "Next" }));
 		await user.click(screen.getByRole("button", { name: "Foul Details" }));
 
 		expect(screen.getByText(`${foul.code}: ${foul.name}`)).toBeInTheDocument();

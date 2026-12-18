@@ -1,5 +1,15 @@
 export const appUpdates = [
   {
+    date: "December 17, 2026",
+    message: (
+      <ul>
+        <li>All programs:</li>
+        <ul>
+          <li>Updated "Announce Card" flow to support multiple cards in one match</li>
+        </ul>
+      </ul>
+    ),
+  },{
     date: "December 14, 2026",
     message: (
       <ul>

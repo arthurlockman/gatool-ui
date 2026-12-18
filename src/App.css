@@ -1612,6 +1612,11 @@ button.alliance-backup-modal-alliance-action-btn:disabled {
   gap: 12px;
 }
 
+.foulRecipientChoices button[aria-pressed="true"] {
+  outline: 3px solid #ffc107;
+  outline-offset: 2px;
+}
+
 .foulRuleChoices {
   display: flex;
   flex-wrap: wrap;
